@@ -76,7 +76,7 @@ func TestFastMotionDisarmsAndFlutters(t *testing.T) {
 	app := newApp(t)
 	fixAt(t, app, 100, 200, t0)
 	now := t0
-	for i := 0; i < 20; i++ {
+	for range 20 {
 		now = now.Add(time.Millisecond)
 		app.Event(libinput.Event{Type: libinput.Motion, DX: 3, DY: 0}, now)
 	}
@@ -93,7 +93,7 @@ func TestSlowMotionKeepsHoleProbe(t *testing.T) {
 	app := newApp(t)
 	fixAt(t, app, 100, 200, t0)
 	now := t0
-	for i := 0; i < 20; i++ {
+	for range 20 {
 		now = now.Add(10 * time.Millisecond)
 		app.Event(libinput.Event{Type: libinput.Motion, DX: 1, DY: 0}, now)
 	}
@@ -107,7 +107,7 @@ func TestRibbonStaysThenHides(t *testing.T) {
 	app := newApp(t)
 	fixAt(t, app, 100, 200, t0)
 	now := t0
-	for i := 0; i < 10; i++ {
+	for range 10 {
 		now = now.Add(time.Millisecond)
 		app.Event(libinput.Event{Type: libinput.Motion, DX: 3, DY: 0}, now)
 	}

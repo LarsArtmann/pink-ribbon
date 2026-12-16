@@ -109,7 +109,7 @@ func TestSpeed(t *testing.T) {
 		t.Fatalf("speed without motion = %v", got)
 	}
 	now := t0
-	for i := 0; i < 10; i++ {
+	for range 10 {
 		now = now.Add(10 * time.Millisecond)
 		tracker.Motion(5, 0, now)
 	}
@@ -123,7 +123,7 @@ func TestSpeed(t *testing.T) {
 
 func TestSpeedIsZeroWhenClipped(t *testing.T) {
 	tracker := seeded(t, single(), Point{X: width - 1, Y: 10})
-	for i := 0; i < 5; i++ {
+	for i := range 5 {
 		tracker.Motion(7, 0, t0.Add(time.Duration(i)*time.Millisecond))
 	}
 	if got := tracker.Speed(t0.Add(5 * time.Millisecond)); got != 0 {
@@ -198,7 +198,7 @@ func TestButtons(t *testing.T) {
 func TestSamplesStayBounded(t *testing.T) {
 	tracker := seeded(t, single(), Point{X: 100, Y: 100})
 	now := t0
-	for i := 0; i < 1000; i++ {
+	for range 1000 {
 		now = now.Add(time.Millisecond)
 		tracker.Motion(0.1, 0.1, now)
 	}
