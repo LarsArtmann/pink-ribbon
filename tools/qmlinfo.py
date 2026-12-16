@@ -48,7 +48,9 @@ def quickshell_qml():
         return override
     found = glob.glob("/nix/store/*-quickshell-*/lib/qt-6/qml/Quickshell/")
     if not found:
-        sys.exit("no quickshell in /nix/store; set QUICKSHELL_QML to its qml/Quickshell directory")
+        sys.exit(
+            "no quickshell in /nix/store; set QUICKSHELL_QML to its qml/Quickshell directory"
+        )
     return max(found, key=os.path.getmtime)
 
 
