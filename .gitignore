@@ -42,6 +42,21 @@ workflow-audit-log.*
 /coverage
 reports/
 
+## Go
+*.exe
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+vendor/
+go.work
+go.work.sum
+
+## Nix
+.envrc
+.direnv/
+
 ## Python
 __pycache__/
 *.py[cod]

@@ -61,22 +61,22 @@ index, and librsvg renders them to PNG.
 
 All options live under `services.pink-ribbon-cursor`.
 
-| Option                                           | Default                                  | Meaning                                                     |
-| ------------------------------------------------ | ---------------------------------------- | ----------------------------------------------------------- |
-| `enable`                                         | `false`                                  | Turn it on (`nixosModules.default` sets it)                 |
-| `style`                                          | `"satin"`                                | `satin` (vivid, glossy, furry edge) or `plush` (soft pastel) |
-| `settings.windows`                               | `[ "19:00-21:00" "01:00-03:00" ]`        | Clock windows in which the ribbon always shows               |
-| `settings.fastPxPerSecond`                       | `1400`                                   | Pointer speed that counts as fast                            |
-| `settings.holdMs`                                | `600`                                    | How long the ribbon stays after the last fast sample         |
-| `settings.calmMs`                                | `400`                                    | How long the fast animation runs after the last fast sample  |
-| `settings.disarmPxPerSecond`                     | `1000`                                   | Speed from which the overlay stops probing the pointer       |
-| `settings.size`                                  | `160`                                    | Width of the bow in logical pixels                           |
-| `settings.anchorX`, `settings.anchorY`           | `14`, `16`                               | Where the bow's knot sits relative to the pointer tip        |
-| `settings.holeRadius`                            | `48`                                     | Radius of the click-through hole around the pointer          |
-| `settings.fadeMs`                                | `180`                                    | Fade in and out                                             |
-| `settings.debug`                                 | `false`                                  | Verbose journal                                             |
-| `extraServiceConfig`                             | `{}`                                     | Extra lines for the user unit                                |
-| `allowMissingInputGroup`                         | `false`                                  | Skip the input-group assertion                              |
+| Option                                 | Default                           | Meaning                                                      |
+| -------------------------------------- | --------------------------------- | ------------------------------------------------------------ |
+| `enable`                               | `false`                           | Turn it on (`nixosModules.default` sets it)                  |
+| `style`                                | `"satin"`                         | `satin` (vivid, glossy, furry edge) or `plush` (soft pastel) |
+| `settings.windows`                     | `[ "19:00-21:00" "01:00-03:00" ]` | Clock windows in which the ribbon always shows               |
+| `settings.fastPxPerSecond`             | `1400`                            | Pointer speed that counts as fast                            |
+| `settings.holdMs`                      | `600`                             | How long the ribbon stays after the last fast sample         |
+| `settings.calmMs`                      | `400`                             | How long the fast animation runs after the last fast sample  |
+| `settings.disarmPxPerSecond`           | `1000`                            | Speed from which the overlay stops probing the pointer       |
+| `settings.size`                        | `160`                             | Width of the bow in logical pixels                           |
+| `settings.anchorX`, `settings.anchorY` | `14`, `16`                        | Where the bow's knot sits relative to the pointer tip        |
+| `settings.holeRadius`                  | `48`                              | Radius of the click-through hole around the pointer          |
+| `settings.fadeMs`                      | `180`                             | Fade in and out                                              |
+| `settings.debug`                       | `false`                           | Verbose journal                                              |
+| `extraServiceConfig`                   | `{}`                              | Extra lines for the user unit                                |
+| `allowMissingInputGroup`               | `false`                           | Skip the input-group assertion                               |
 
 Example with other clock windows:
 
@@ -112,14 +112,14 @@ nix run .                                     # the overlay, from the tree
 
 The layout of the repository:
 
-| Path                     | What it is                                                   |
-| ------------------------ | ------------------------------------------------------------ |
-| `flake.nix`              | Packages, module, checks, dev shell                          |
-| `module.nix`             | The NixOS module                                             |
-| `shell.nix`               | The launcher package: env plus a wrapped Quickshell          |
-| `pink-ribbon-cursor/`    | The overlay QML                                              |
-| `tracker/`               | The Go tracker (`cmd/`, `internal/estimate`, `libinput`, `policy`, `wire`, `app`) |
-| `artwork/`               | The two styles and the selector                              |
+| Path                  | What it is                                                                        |
+| --------------------- | --------------------------------------------------------------------------------- |
+| `flake.nix`           | Packages, module, checks, dev shell                                               |
+| `module.nix`          | The NixOS module                                                                  |
+| `shell.nix`           | The launcher package: env plus a wrapped Quickshell                               |
+| `pink-ribbon-cursor/` | The overlay QML                                                                   |
+| `tracker/`            | The Go tracker (`cmd/`, `internal/estimate`, `libinput`, `policy`, `wire`, `app`) |
+| `artwork/`            | The two styles and the selector                                                   |
 
 `AGENTS.md` holds the engineering notes for AI sessions, `STACK.md` the
 decision record behind the dependencies.

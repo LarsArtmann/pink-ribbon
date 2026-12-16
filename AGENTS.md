@@ -8,20 +8,20 @@ dependency decisions are in `STACK.md`.
 
 ## Layout
 
-| Path                      | What it is                                                                      |
-| ------------------------- | ------------------------------------------------------------------------------- |
-| `flake.nix`               | Packages, the NixOS module, the checks, the dev shell                          |
-| `module.nix`              | `services.pink-ribbon-cursor`: options and the hardened user unit              |
-| `shell.nix`               | The launcher: environment from `settings`, wrapped Quickshell, `bin/pink-ribbon-cursor` |
-| `pink-ribbon-cursor/shell.qml` | The overlay                                                             |
-| `tracker/cmd/pink-ribbon-tracker` | The daemon: flags, libinput loop, stdin lines, 20 ms tick             |
-| `tracker/internal/estimate` | Dead reckoning: outputs, motion, fixes, speed over a 120 ms window          |
-| `tracker/internal/libinput` | cgo binding of libinput's udev seat backend                                 |
-| `tracker/internal/policy`  | Clock windows and the Hidden/Idle/Flutter state machine                       |
-| `tracker/internal/wire`    | The JSON lines between overlay and tracker                                     |
-| `tracker/internal/app`     | Ties them together: events, lines, reports                                     |
-| `artwork/satin`, `artwork/plush` | SVG generators per style; `artwork/default.nix` selects by `style`      |
-| `tools/`                  | QML introspection against Quickshell's `.qmltypes`, and the first mask probe  |
+| Path                              | What it is                                                                              |
+| --------------------------------- | --------------------------------------------------------------------------------------- |
+| `flake.nix`                       | Packages, the NixOS module, the checks, the dev shell                                   |
+| `module.nix`                      | `services.pink-ribbon-cursor`: options and the hardened user unit                       |
+| `shell.nix`                       | The launcher: environment from `settings`, wrapped Quickshell, `bin/pink-ribbon-cursor` |
+| `pink-ribbon-cursor/shell.qml`    | The overlay                                                                             |
+| `tracker/cmd/pink-ribbon-tracker` | The daemon: flags, libinput loop, stdin lines, 20 ms tick                               |
+| `tracker/internal/estimate`       | Dead reckoning: outputs, motion, fixes, speed over a 120 ms window                      |
+| `tracker/internal/libinput`       | cgo binding of libinput's udev seat backend                                             |
+| `tracker/internal/policy`         | Clock windows and the Hidden/Idle/Flutter state machine                                 |
+| `tracker/internal/wire`           | The JSON lines between overlay and tracker                                              |
+| `tracker/internal/app`            | Ties them together: events, lines, reports                                              |
+| `artwork/satin`, `artwork/plush`  | SVG generators per style; `artwork/default.nix` selects by `style`                      |
+| `tools/`                          | QML introspection against Quickshell's `.qmltypes`, and the first mask probe            |
 
 ## Commands
 

@@ -7,7 +7,7 @@
     self,
     nixpkgs,
   }: let
-    lib = nixpkgs.lib;
+    inherit (nixpkgs) lib;
     version = "0.1.0";
 
     systems = [
