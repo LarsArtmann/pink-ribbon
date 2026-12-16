@@ -89,6 +89,17 @@ The service is a user unit, `pink-ribbon-cursor.service`, started with
 a running session: start it once with
 `systemctl --user start pink-ribbon-cursor.service`, or log in again.
 
+The bow is a layer-shell surface with the namespace `pink-ribbon:cursor`. To
+keep it out of screencasts and recordings while screenshots still capture it,
+add a niri layer rule:
+
+```kdl
+layer-rule {
+    match namespace="pink-ribbon:cursor"
+    block-out-from "screencast"
+}
+```
+
 ## Known limits
 
 - Rotated outputs are untested: the tracker assumes window-local and
