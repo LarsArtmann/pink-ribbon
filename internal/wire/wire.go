@@ -2,7 +2,7 @@
 // the overlay.
 package wire
 
-import "github.com/LarsArtmann/pink-ribbon/tracker/internal/estimate"
+import "github.com/LarsArtmann/pink-ribbon/internal/estimate"
 
 // Probe modes tell the overlay how its input region must look.
 const (

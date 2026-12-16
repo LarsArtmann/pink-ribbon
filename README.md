@@ -36,7 +36,7 @@ libinput.
 
 Three pieces, all in this repository:
 
-- **The tracker** (`tracker/`, Go): reads unaccelerated pointer deltas from
+- **The tracker** (Go, this module): reads unaccelerated pointer deltas from
   libinput and integrates them the way the compositor does. It prints the
   estimated position as JSON lines, about every 4 ms when something moves. It
   also decides when the ribbon shows: after fast motion, and during clock
@@ -115,7 +115,7 @@ layer-rule {
 
 ```sh
 nix develop                                   # go, gopls, libinput, quickshell
-go test ./...                                 # inside tracker/
+go test ./...                                 # Go module at the repo root
 nix build .#checks.x86_64-linux               # Go tests in the sandbox, artwork contract, module shape
 nix fmt -- <files>                            # Alejandra
 nix run .                                     # the overlay, from the tree
@@ -123,14 +123,14 @@ nix run .                                     # the overlay, from the tree
 
 The layout of the repository:
 
-| Path                  | What it is                                                                        |
-| --------------------- | --------------------------------------------------------------------------------- |
-| `flake.nix`           | Packages, module, checks, dev shell                                               |
-| `module.nix`          | The NixOS module                                                                  |
-| `shell.nix`           | The launcher package: env plus a wrapped Quickshell                               |
-| `pink-ribbon-cursor/` | The overlay QML                                                                   |
-| `tracker/`            | The Go tracker (`cmd/`, `internal/estimate`, `libinput`, `policy`, `wire`, `app`) |
-| `artwork/`            | The two styles and the selector                                                   |
+| Path                  | What it is                                                                            |
+| --------------------- | ------------------------------------------------------------------------------------- |
+| `flake.nix`           | Packages, module, checks, dev shell                                                   |
+| `module.nix`          | The NixOS module                                                                      |
+| `shell.nix`           | The launcher package: env plus a wrapped Quickshell                                   |
+| `pink-ribbon-cursor/` | The overlay QML                                                                       |
+| `cmd/`, `internal/`   | The Go tracker: the daemon plus its estimate, libinput, policy, wire and app packages |
+| `artwork/`            | The two styles and the selector                                                       |
 
 `AGENTS.md` holds the engineering notes for AI sessions, `STACK.md` the
 decision record behind the dependencies.

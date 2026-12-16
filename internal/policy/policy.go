@@ -40,14 +40,17 @@ func ParseWindow(s string) (Window, error) {
 	if len(parts) != 2 {
 		return Window{}, fmt.Errorf("policy: invalid window %q: want HH:MM-HH:MM", s)
 	}
+
 	start, err := parseClock(parts[0])
 	if err != nil {
 		return Window{}, fmt.Errorf("policy: invalid window %q: %w", s, err)
 	}
+
 	end, err := parseClock(parts[1])
 	if err != nil {
 		return Window{}, fmt.Errorf("policy: invalid window %q: %w", s, err)
 	}
+
 	return Window{Start: start, End: end}, nil
 }
 
@@ -56,22 +59,28 @@ func parseClock(s string) (int, error) {
 	if len(s) != 5 || s[2] != ':' {
 		return 0, fmt.Errorf("clock %q is not HH:MM", s)
 	}
-	for i := 0; i < len(s); i++ {
+
+	for i := range len(s) {
 		if i == 2 {
 			continue
 		}
+
 		if s[i] < '0' || s[i] > '9' {
 			return 0, fmt.Errorf("clock %q is not zero padded digits", s)
 		}
 	}
+
 	hour := int(s[0]-'0')*10 + int(s[1]-'0')
+
 	minute := int(s[3]-'0')*10 + int(s[4]-'0')
 	if hour > 23 {
 		return 0, fmt.Errorf("clock %q has an hour after 23", s)
 	}
+
 	if minute > 59 {
 		return 0, fmt.Errorf("clock %q has a minute after 59", s)
 	}
+
 	return hour*60 + minute, nil
 }
 
@@ -80,6 +89,7 @@ func parseClock(s string) (int, error) {
 // contains 19:00:00.000 and 20:59:59.999 but not 21:00.
 func (w Window) Contains(now time.Time) bool {
 	minute := now.Hour()*60 + now.Minute()
+
 	switch {
 	case w.Start == w.End:
 		return false
@@ -121,13 +131,17 @@ func New(cfg Config) *Tracker {
 	if !(cfg.FastPxPerSecond > 0) {
 		cfg.FastPxPerSecond = defaultFastPxPerSecond
 	}
+
 	if cfg.Hold <= 0 {
 		cfg.Hold = defaultHold
 	}
+
 	if cfg.Calm <= 0 {
 		cfg.Calm = defaultCalm
 	}
+
 	cfg.Windows = append([]Window(nil), cfg.Windows...)
+
 	return &Tracker{cfg: cfg}
 }
 
@@ -141,6 +155,7 @@ func (t *Tracker) InWindow(now time.Time) bool {
 			return true
 		}
 	}
+
 	return false
 }
 
@@ -150,6 +165,7 @@ func (t *Tracker) Observe(speed float64, now time.Time) State {
 	if math.IsNaN(speed) {
 		speed = 0
 	}
+
 	fast := speed >= t.cfg.FastPxPerSecond
 	if t.hasLast && now.Before(t.last) {
 		// A sample older than the newest accepted one is dropped whole so an
@@ -158,23 +174,30 @@ func (t *Tracker) Observe(speed float64, now time.Time) State {
 		if t.InWindow(now) {
 			return Idle
 		}
+
 		return Hidden
 	}
+
 	t.last = now
+
 	t.hasLast = true
 	if fast {
 		t.lastFast = now
 		t.fastSeen = true
 	}
+
 	sinceFast := now.Sub(t.lastFast)
 	shownByMotion := t.fastSeen && sinceFast <= t.cfg.Hold
+
 	shownByClock := t.InWindow(now)
 	if !shownByMotion && !shownByClock {
 		return Hidden
 	}
+
 	if fast || (t.fastSeen && sinceFast <= t.cfg.Calm) {
 		return Flutter
 	}
+
 	return Idle
 }
 

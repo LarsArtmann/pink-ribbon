@@ -11,13 +11,17 @@ func TestParseOptionsDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatalf("defaults: %v", err)
 	}
+
 	if len(parsed.windows) != 2 {
 		t.Fatalf("no --window must mean the two default windows, got %v", parsed.windows)
 	}
+
 	if parsed.windows[0].String() != "19:00-21:00" || parsed.windows[1].String() != "01:00-03:00" {
 		t.Fatalf("unexpected default windows %v", parsed.windows)
 	}
-	if parsed.seat != "seat0" || parsed.fast != 1400 || parsed.hold != 600*time.Millisecond || parsed.calm != 400*time.Millisecond {
+
+	if parsed.seat != "seat0" || parsed.fast != 1400 || parsed.hold != 600*time.Millisecond ||
+		parsed.calm != 400*time.Millisecond {
 		t.Fatalf("unexpected defaults %+v", parsed)
 	}
 }
@@ -30,12 +34,17 @@ func TestParseOptionsCustom(t *testing.T) {
 	if err != nil {
 		t.Fatalf("custom: %v", err)
 	}
-	if parsed.fast != 900 || parsed.hold != 1500*time.Millisecond || parsed.calm != 250*time.Millisecond || parsed.disarm != 700 {
+
+	if parsed.fast != 900 || parsed.hold != 1500*time.Millisecond || parsed.calm != 250*time.Millisecond ||
+		parsed.disarm != 700 {
 		t.Fatalf("custom values not applied: %+v", parsed)
 	}
-	if len(parsed.windows) != 2 || parsed.windows[0].String() != "17:00-18:00" || parsed.windows[1].String() != "03:30-04:00" {
+
+	if len(parsed.windows) != 2 || parsed.windows[0].String() != "17:00-18:00" ||
+		parsed.windows[1].String() != "03:30-04:00" {
 		t.Fatalf("windows not applied: %v", parsed.windows)
 	}
+
 	if !parsed.verbose || parsed.seat != "seat1" {
 		t.Fatalf("verbose or seat not applied: %+v", parsed)
 	}

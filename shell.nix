@@ -98,6 +98,15 @@ in
     meta = {
       mainProgram = "pink-ribbon-cursor";
       description = "Pink ribbon pointer decoration (Quickshell overlay)";
+      homepage = "https://github.com/LarsArtmann/pink-ribbon";
+      license = lib.licenses.mit;
+      maintainers = [
+        {
+          name = "Lars Artmann";
+          email = "git@lars.software";
+          github = "LarsArtmann";
+        }
+      ];
       platforms = lib.platforms.linux;
     };
   }

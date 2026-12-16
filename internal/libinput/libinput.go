@@ -1,3 +1,5 @@
+//go:build linux && cgo && libinput
+
 // Package libinput reads pointer events through libinput's udev seat
 // backend, the same backend a compositor uses, so that a tracker sees the
 // same deltas at the same time.

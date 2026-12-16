@@ -3,15 +3,15 @@
 package app
 
 import (
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
 	"math"
 	"time"
 
-	"github.com/LarsArtmann/pink-ribbon/tracker/internal/estimate"
-	"github.com/LarsArtmann/pink-ribbon/tracker/internal/libinput"
-	"github.com/LarsArtmann/pink-ribbon/tracker/internal/policy"
-	"github.com/LarsArtmann/pink-ribbon/tracker/internal/wire"
+	"github.com/LarsArtmann/pink-ribbon/internal/estimate"
+	"github.com/LarsArtmann/pink-ribbon/internal/libinput"
+	"github.com/LarsArtmann/pink-ribbon/internal/policy"
+	"github.com/LarsArtmann/pink-ribbon/internal/wire"
 )
 
 const (
@@ -43,7 +43,6 @@ type App struct {
 	seq      uint64
 	last     wire.Pos
 	lastEmit time.Time
-	emitted  bool
 	haveLast bool
 	log      func(format string, args ...any)
 }
@@ -54,14 +53,17 @@ func New(cfg Config) *App {
 	if disarm <= 0 || math.IsNaN(disarm) {
 		disarm = DefaultDisarmPxPerSecond
 	}
+
 	emitEvery := cfg.EmitEvery
 	if emitEvery <= 0 {
 		emitEvery = DefaultEmitEvery
 	}
+
 	logger := cfg.Log
 	if logger == nil {
 		logger = func(string, ...any) {}
 	}
+
 	return &App{
 		policy:    policy.New(cfg.Policy),
 		estimate:  estimate.New(),
@@ -86,6 +88,7 @@ func (a *App) Event(event libinput.Event, now time.Time) {
 		if _, _, known := a.estimate.Position(); known {
 			a.log("absolute pointer %q: position unknown until the next fix", event.Device)
 		}
+
 		a.estimate.Lost()
 	case libinput.Button:
 		a.estimate.Button(event.Code, event.Down)
@@ -101,12 +104,14 @@ func (a *App) Line(line []byte, now time.Time) (bool, error) {
 	if err := json.Unmarshal(line, &kind); err != nil {
 		return false, fmt.Errorf("overlay line %q: %w", string(line), err)
 	}
+
 	switch kind.Type {
 	case "outputs":
 		var outputs wire.Outputs
 		if err := json.Unmarshal(line, &outputs); err != nil {
 			return false, fmt.Errorf("outputs line %q: %w", string(line), err)
 		}
+
 		a.estimate.SetLayout(estimate.Layout(outputs.Outputs))
 		a.log("layout: %d output(s)", len(outputs.Outputs))
 	case "fix":
@@ -114,18 +119,30 @@ func (a *App) Line(line []byte, now time.Time) (bool, error) {
 		if err := json.Unmarshal(line, &fix); err != nil {
 			return false, fmt.Errorf("fix line %q: %w", string(line), err)
 		}
+
 		before, _, known := a.estimate.Position()
 		a.estimate.Fix(estimate.Point{X: fix.X, Y: fix.Y}, fix.Output, now)
+
 		after, output, _ := a.estimate.Position()
 		if known {
-			a.log("fix %s: %.1f,%.1f (was %.1f,%.1f, %.1f px off)", output, after.X, after.Y, before.X, before.Y, math.Hypot(after.X-before.X, after.Y-before.Y))
+			a.log(
+				"fix %s: %.1f,%.1f (was %.1f,%.1f, %.1f px off)",
+				output,
+				after.X,
+				after.Y,
+				before.X,
+				before.Y,
+				math.Hypot(after.X-before.X, after.Y-before.Y),
+			)
 		} else {
 			a.log("first fix %s: %.1f,%.1f", output, after.X, after.Y)
 		}
+
 		return true, nil
 	default:
 		return false, fmt.Errorf("overlay line %q: unknown type", string(line))
 	}
+
 	return false, nil
 }
 
@@ -134,6 +151,7 @@ func (a *App) Report(now time.Time) wire.Pos {
 	position, output, known := a.estimate.Position()
 	speed := a.estimate.Speed(now)
 	probe := wire.ProbeOff
+
 	switch {
 	case !known:
 		if a.estimate.ButtonsDown() == 0 {
@@ -144,6 +162,7 @@ func (a *App) Report(now time.Time) wire.Pos {
 	default:
 		probe = wire.ProbeHole
 	}
+
 	return wire.Pos{
 		Type:    "pos",
 		X:       position.X,
@@ -166,19 +185,24 @@ func (a *App) Sync(now time.Time, force bool) (line string, pending bool) {
 	if a.haveLast && report == a.last {
 		return "", false
 	}
+
 	if !force && now.Sub(a.lastEmit) < a.emitEvery {
 		return "", true
 	}
+
 	a.seq++
 	report.Seq = a.seq
 	a.last = report
 	a.last.Seq = 0
 	a.haveLast = true
 	a.lastEmit = now
+
 	encoded, err := json.Marshal(report)
 	if err != nil {
 		a.log("marshal: %v", err)
+
 		return "", false
 	}
+
 	return string(encoded), false
 }

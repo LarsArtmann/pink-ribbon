@@ -1,0 +1,11 @@
+# The cgo binding of libinput sits behind the "libinput" build tag
+# (internal/libinput/libinput.go), so plain go commands and BuildFlow's steps
+# compile the pure-Go stub and need no libinput headers. The flake passes the
+# tag (nix/package.nix, tags = ["libinput"]).
+exclude:
+  - scratch/**
+
+# The project has no Python; pytest would collect nothing and report
+# "no tests ran" on every run.
+skip_steps:
+  - pytest-test

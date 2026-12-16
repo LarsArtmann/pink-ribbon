@@ -52,6 +52,7 @@ reports/
 vendor/
 go.work
 go.work.sum
+/pink-ribbon
 
 ## Nix
 .envrc

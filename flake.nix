@@ -19,7 +19,7 @@
 
     packagesFor = pkgs: rec {
       pink-ribbon-artwork = pkgs.callPackage ./artwork {};
-      pink-ribbon-tracker = pkgs.callPackage ./tracker/nix/package.nix {inherit version;};
+      pink-ribbon-tracker = pkgs.callPackage ./nix/package.nix {inherit version;};
       pink-ribbon-cursor = pkgs.callPackage ./shell.nix {
         inherit
           pink-ribbon-artwork
@@ -34,55 +34,61 @@
     # set is not needed to prove the unit and the input-group assertion.
     evalModule = pkgs: extraGroups: let
       stub = {
-        options.users.users = lib.mkOption {
-          type = lib.types.attrsOf (lib.types.submodule {
-            options.extraGroups = lib.mkOption {
-              type = lib.types.listOf lib.types.str;
-              default = [];
-            };
-          });
-          default = {};
+        options = {
+          users.users = lib.mkOption {
+            type = lib.types.attrsOf (lib.types.submodule {
+              options.extraGroups = lib.mkOption {
+                type = lib.types.listOf lib.types.str;
+                default = [];
+              };
+            });
+            default = {};
+          };
+          # NixOS declares these two options in its base module; the check
+          # declares the same shape so the module evaluates on its own.
+          assertions = lib.mkOption {
+            type = lib.types.listOf (lib.types.submodule {
+              options = {
+                assertion = lib.mkOption {type = lib.types.bool;};
+                message = lib.mkOption {type = lib.types.str;};
+              };
+            });
+            default = [];
+          };
+          systemd.user.services = lib.mkOption {
+            type = lib.types.attrsOf (lib.types.submodule {
+              options = {
+                description = lib.mkOption {type = lib.types.str;};
+                after = lib.mkOption {
+                  type = lib.types.listOf lib.types.str;
+                  default = [];
+                };
+                partOf = lib.mkOption {
+                  type = lib.types.listOf lib.types.str;
+                  default = [];
+                };
+                wantedBy = lib.mkOption {
+                  type = lib.types.listOf lib.types.str;
+                  default = [];
+                };
+                restartTriggers = lib.mkOption {
+                  type = lib.types.listOf lib.types.unspecified;
+                  default = [];
+                };
+                serviceConfig = lib.mkOption {
+                  type = lib.types.attrsOf lib.types.unspecified;
+                  default = {};
+                };
+                unitConfig = lib.mkOption {
+                  type = lib.types.attrsOf lib.types.unspecified;
+                  default = {};
+                };
+              };
+            });
+            default = {};
+          };
         };
         config.users.users.alice = {inherit extraGroups;};
-        # NixOS declares these two options in its base module; the check
-        # declares the same shape so the module evaluates on its own.
-        options.assertions = lib.mkOption {
-          type = lib.types.listOf (lib.types.submodule {
-            options.assertion = lib.mkOption {type = lib.types.bool;};
-            options.message = lib.mkOption {type = lib.types.str;};
-          });
-          default = [];
-        };
-        options.systemd.user.services = lib.mkOption {
-          type = lib.types.attrsOf (lib.types.submodule {
-            options.description = lib.mkOption {type = lib.types.str;};
-            options.after = lib.mkOption {
-              type = lib.types.listOf lib.types.str;
-              default = [];
-            };
-            options.partOf = lib.mkOption {
-              type = lib.types.listOf lib.types.str;
-              default = [];
-            };
-            options.wantedBy = lib.mkOption {
-              type = lib.types.listOf lib.types.str;
-              default = [];
-            };
-            options.restartTriggers = lib.mkOption {
-              type = lib.types.listOf lib.types.unspecified;
-              default = [];
-            };
-            options.serviceConfig = lib.mkOption {
-              type = lib.types.attrsOf lib.types.unspecified;
-              default = {};
-            };
-            options.unitConfig = lib.mkOption {
-              type = lib.types.attrsOf lib.types.unspecified;
-              default = {};
-            };
-          });
-          default = {};
-        };
       };
     in
       lib.evalModules {

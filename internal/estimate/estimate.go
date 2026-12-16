@@ -48,6 +48,7 @@ func (l Layout) Under(p Point) *Output {
 			return &l[i]
 		}
 	}
+
 	return nil
 }
 
@@ -93,11 +94,14 @@ func (t *Tracker) SetLayout(layout Layout) {
 	if !t.known {
 		return
 	}
+
 	out := t.layout.Under(t.pos)
 	if out == nil {
 		t.Lost()
+
 		return
 	}
+
 	t.output = out.Name
 }
 
@@ -112,18 +116,22 @@ func (t *Tracker) Fix(p Point, output string, now time.Time) {
 	if !finite(p) {
 		return
 	}
+
 	jump := !t.known || dist(t.pos, p) > fixTolerance
 	if output == "" {
 		if out := t.layout.Under(p); out != nil {
 			output = out.Name
 		}
 	}
+
 	t.pos = p
 	t.output = output
+
 	t.known = true
 	if jump {
 		t.samples = t.samples[:0]
 	}
+
 	t.push(now)
 }
 
@@ -132,10 +140,13 @@ func (t *Tracker) Motion(dx, dy float64, now time.Time) {
 	if math.IsNaN(dx) || math.IsNaN(dy) || math.IsInf(dx, 0) || math.IsInf(dy, 0) {
 		return
 	}
+
 	if !t.known || len(t.layout) == 0 {
 		return
 	}
+
 	prev := t.pos
+
 	next := Point{X: prev.X + dx, Y: prev.Y + dy}
 	if t.layout.Under(next) == nil {
 		if before := t.layout.Under(prev); before != nil {
@@ -145,10 +156,12 @@ func (t *Tracker) Motion(dx, dy float64, now time.Time) {
 			next = t.layout[0].Center()
 		}
 	}
+
 	t.pos = next
 	if out := t.layout.Under(next); out != nil {
 		t.output = out.Name
 	}
+
 	t.push(now)
 }
 
@@ -164,8 +177,10 @@ func (t *Tracker) Lost() {
 func (t *Tracker) Button(code uint32, down bool) {
 	if down {
 		t.buttons[code] = true
+
 		return
 	}
+
 	delete(t.buttons, code)
 }
 
@@ -180,25 +195,31 @@ func (t *Tracker) Speed(now time.Time) float64 {
 	if len(t.samples) < 2 {
 		return 0
 	}
+
 	last := t.samples[len(t.samples)-1]
 	if now.Sub(last.at) >= SpeedWindow {
 		return 0
 	}
+
 	first := t.samples[0]
+
 	elapsed := last.at.Sub(first.at)
 	if elapsed <= 0 {
 		return 0
 	}
+
 	return dist(first.p, last.p) / elapsed.Seconds()
 }
 
 func (t *Tracker) push(now time.Time) {
 	t.samples = append(t.samples, sample{at: now, p: t.pos})
 	cutoff := now.Add(-SpeedWindow)
+
 	drop := 0
 	for drop < len(t.samples)-1 && t.samples[drop].at.Before(cutoff) {
 		drop++
 	}
+
 	if drop > 0 {
 		t.samples = append(t.samples[:0], t.samples[drop:]...)
 	}
@@ -208,9 +229,11 @@ func clamp(v, lo, hi float64) float64 {
 	if v < lo {
 		return lo
 	}
+
 	if v > hi {
 		return hi
 	}
+
 	return v
 }
 

@@ -1,3 +1,5 @@
+//go:build linux && cgo && libinput
+
 package libinput
 
 import (

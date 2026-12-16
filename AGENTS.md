@@ -8,20 +8,20 @@ dependency decisions are in `STACK.md`.
 
 ## Layout
 
-| Path                              | What it is                                                                              |
-| --------------------------------- | --------------------------------------------------------------------------------------- |
-| `flake.nix`                       | Packages, the NixOS module, the checks, the dev shell                                   |
-| `module.nix`                      | `services.pink-ribbon-cursor`: options and the hardened user unit                       |
-| `shell.nix`                       | The launcher: environment from `settings`, wrapped Quickshell, `bin/pink-ribbon-cursor` |
-| `pink-ribbon-cursor/shell.qml`    | The overlay                                                                             |
-| `tracker/cmd/pink-ribbon-tracker` | The daemon: flags, libinput loop, stdin lines, 20 ms tick                               |
-| `tracker/internal/estimate`       | Dead reckoning: outputs, motion, fixes, speed over a 120 ms window                      |
-| `tracker/internal/libinput`       | cgo binding of libinput's udev seat backend                                             |
-| `tracker/internal/policy`         | Clock windows and the Hidden/Idle/Flutter state machine                                 |
-| `tracker/internal/wire`           | The JSON lines between overlay and tracker                                              |
-| `tracker/internal/app`            | Ties them together: events, lines, reports                                              |
-| `artwork/satin`, `artwork/plush`  | SVG generators per style; `artwork/default.nix` selects by `style`                      |
-| `tools/`                          | QML introspection against Quickshell's `.qmltypes`, and the first mask probe            |
+| Path                             | What it is                                                                              |
+| -------------------------------- | --------------------------------------------------------------------------------------- |
+| `flake.nix`                      | Packages, the NixOS module, the checks, the dev shell                                   |
+| `module.nix`                     | `services.pink-ribbon-cursor`: options and the hardened user unit                       |
+| `shell.nix`                      | The launcher: environment from `settings`, wrapped Quickshell, `bin/pink-ribbon-cursor` |
+| `pink-ribbon-cursor/shell.qml`   | The overlay                                                                             |
+| `cmd/pink-ribbon-tracker`        | The daemon: flags, libinput loop, stdin lines, 20 ms tick                               |
+| `internal/estimate`              | Dead reckoning: outputs, motion, fixes, speed over a 120 ms window                      |
+| `internal/libinput`              | cgo binding of libinput's udev seat backend                                             |
+| `internal/policy`                | Clock windows and the Hidden/Idle/Flutter state machine                                 |
+| `internal/wire`                  | The JSON lines between overlay and tracker                                              |
+| `internal/app`                   | Ties them together: events, lines, reports                                              |
+| `artwork/satin`, `artwork/plush` | SVG generators per style; `artwork/default.nix` selects by `style`                      |
+| `tools/`                         | QML introspection against Quickshell's `.qmltypes`, and the first mask probe            |
 
 ## Commands
 
@@ -75,8 +75,8 @@ On a host without the dev shell, the Go tests need
 - A `makeWrapper` `--set` cannot be overridden from the calling environment.
   Configuration goes through `.override { settings = {...}; }`, never through
   environment variables.
-- `nix flake check` reads the TRACKED tree. A new file must be `git add`ed
-  before any nix command can see it.
+- `nix flake check` reads the TRACKED tree. A new file must be added with
+  `git add` before any nix command can see it.
 - `scratch/` (test harnesses, screenshots, the locally built tracker) and
   `.tq/` (the auto-commit lease) are ignored and must never be committed: the
   scratch holds screenshots of the user's screen.
@@ -85,6 +85,26 @@ On a host without the dev shell, the Go tests need
 - `systemctl --user` from an agent shell needs
   `XDG_RUNTIME_DIR=/run/user/1000` and
   `DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus`.
+- The libinput package is cgo and needs the libinput and libudev development
+  headers. Without them a plain `go build ./...` fails on pkg-config, which is
+  what BuildFlow's Go steps hit. The real file carries
+  `//go:build linux && cgo`, `libinput_stub.go` (`!cgo || !linux`) answers
+  `ErrNoCGO`, and `.buildflow.yml` sets `CGO_ENABLED=0` for the tool
+  subprocesses. The flake always builds and tests the cgo path.
+- `encoding/json/v2` needs `go 1.27` in `go.mod`; the compiler refuses
+  it under an older directive with "requires go1.27 or later".
+- `.buildflow.yml` skips `pytest-test` (no Python here) and `test-race` (the
+  race detector forces cgo, which needs the libinput headers BuildFlow does
+  not have; the flake runs the tests). Run `buildflow` rather than the
+  individual linters. `docs-gates annotate .` is the docs gate; it rejects any
+  word glued to an inline code span, so write `` `git add` `` with a space
+  after it.
+- Deliberate non-fixes, so a later session does not "repair" them:
+  art-dupl calls the stub's `Event`/`EventType` duplicates of the cgo file's
+  (they must mirror it); go-auto-upgrade wants `samber/lo` for one for-range
+  (the project is standard library only); govulncheck reports stdlib
+  GO-2026-7038 in `encoding/json/v2` (fixed in go 1.27.5, the pinned nixpkgs
+  carries 1.27.4; the message here is a few hundred bytes).
 
 ## Testing by hand
 

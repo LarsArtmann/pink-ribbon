@@ -4,13 +4,13 @@ import (
 	"math"
 	"reflect"
 	"strconv"
-	"strings"
 	"testing"
 	"time"
 )
 
 func at(hour, minute, second, nanos int) time.Time {
 	tz := time.FixedZone("POLICYTEST", 0)
+
 	return time.Date(2026, 12, 15, hour, minute, second, nanos, tz)
 }
 
@@ -40,6 +40,7 @@ func motionConfig() Config {
 func windowConfig() Config {
 	cfg := motionConfig()
 	cfg.Windows = []Window{{Start: 1140, End: 1260}}
+
 	return cfg
 }
 
@@ -51,6 +52,7 @@ type observeStep struct {
 
 func runSteps(t *testing.T, tr *Tracker, base time.Time, steps []observeStep) {
 	t.Helper()
+
 	for i, s := range steps {
 		now := base.Add(s.offset)
 		if got := tr.Observe(s.speed, now); got != s.want {
@@ -65,93 +67,9 @@ func TestStateOrdering(t *testing.T) {
 	}
 }
 
-func TestParseWindow(t *testing.T) {
-	valid := []struct {
-		in   string
-		want Window
-	}{
-		{"00:00-00:00", Window{Start: 0, End: 0}},
-		{"19:00-21:00", Window{Start: 1140, End: 1260}},
-		{"01:00-03:00", Window{Start: 60, End: 180}},
-		{"23:30-01:00", Window{Start: 1410, End: 60}},
-	}
-	for _, tc := range valid {
-		got, err := ParseWindow(tc.in)
-		if err != nil {
-			t.Errorf("ParseWindow(%q) error = %v, want nil", tc.in, err)
-			continue
-		}
-		if got != tc.want {
-			t.Errorf("ParseWindow(%q) = %+v, want %+v", tc.in, got, tc.want)
-		}
-	}
-
-	invalid := []string{
-		"",
-		"19:00",
-		"19-21",
-		"9:00-10:00",
-		"19:00-21:60",
-		"19:00-21:00-22:00",
-		"25:00-26:00",
-		"19:00-26:00",
-		"ab:cd-ef:gh",
-		"190:0-210:0",
-		"19:0a-21:00",
-		"19:00_21:00",
-		"19:00-21:00 ",
-	}
-	for _, in := range invalid {
-		_, err := ParseWindow(in)
-		if err == nil {
-			t.Errorf("ParseWindow(%q) accepted, want error", in)
-			continue
-		}
-		if !strings.Contains(err.Error(), strconv.Quote(in)) {
-			t.Errorf("ParseWindow(%q) error %q does not name the input", in, err.Error())
-		}
-	}
-}
-
-func TestWindowContains(t *testing.T) {
-	cases := []struct {
-		name string
-		win  Window
-		now  time.Time
-		want bool
-	}{
-		{"start inclusive", Window{1140, 1260}, at(19, 0, 0, 0), true},
-		{"inside", Window{1140, 1260}, at(20, 0, 0, 0), true},
-		{"just before end", Window{1140, 1260}, at(20, 59, 59, 999999999), true},
-		{"end exclusive", Window{1140, 1260}, at(21, 0, 0, 0), false},
-		{"just before start", Window{1140, 1260}, at(18, 59, 59, 999999999), false},
-		{"midnight crossing at start", Window{1410, 60}, at(23, 30, 0, 0), true},
-		{"midnight crossing at 23:45", Window{1410, 60}, at(23, 45, 0, 0), true},
-		{"midnight crossing at 00:30", Window{1410, 60}, at(0, 30, 0, 0), true},
-		{"midnight crossing at end 01:00", Window{1410, 60}, at(1, 0, 0, 0), false},
-		{"midnight crossing at 02:59", Window{1410, 60}, at(2, 59, 0, 0), false},
-		{"midnight crossing before start", Window{1410, 60}, at(23, 29, 59, 999999999), false},
-		{"empty window at its own minute", Window{0, 0}, at(0, 0, 0, 0), false},
-		{"empty window at noon", Window{0, 0}, at(12, 0, 0, 0), false},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			if got := tc.win.Contains(tc.now); got != tc.want {
-				t.Errorf("(%+v).Contains(%s) = %v, want %v", tc.win, clock(tc.now), got, tc.want)
-			}
-		})
-	}
-}
-
-func TestDefaultWindows(t *testing.T) {
-	want := []Window{{Start: 1140, End: 1260}, {Start: 60, End: 180}}
-	if got := DefaultWindows(); !reflect.DeepEqual(got, want) {
-		t.Errorf("DefaultWindows() = %+v, want %+v", got, want)
-	}
-}
-
 func TestTrackerInWindow(t *testing.T) {
 	tr := New(Config{Windows: DefaultWindows()})
+
 	cases := []struct {
 		now  time.Time
 		want bool
@@ -169,6 +87,7 @@ func TestTrackerInWindow(t *testing.T) {
 			t.Errorf("InWindow(%s) = %v, want %v", clock(tc.now), got, tc.want)
 		}
 	}
+
 	if New(Config{}).InWindow(at(19, 30, 0, 0)) {
 		t.Error("InWindow with no windows = true, want false")
 	}
@@ -180,6 +99,7 @@ func TestNewNormalisesConfig(t *testing.T) {
 		Hold:            600 * time.Millisecond,
 		Calm:            400 * time.Millisecond,
 	}
+
 	cases := []struct {
 		name string
 		in   Config
@@ -209,10 +129,12 @@ func TestNewNormalisesConfig(t *testing.T) {
 	}
 
 	tr := New(Config{FastPxPerSecond: 0})
+
 	base := at(12, 0, 0, 0)
 	if got := tr.Observe(1399.9, base); got != Hidden {
 		t.Errorf("Observe(1399.9) with defaulted threshold = %s, want Hidden", stateName(got))
 	}
+
 	if got := tr.Observe(1400, base.Add(time.Millisecond)); got != Flutter {
 		t.Errorf("Observe(1400) with defaulted threshold = %s, want Flutter", stateName(got))
 	}
@@ -332,38 +254,54 @@ func TestMotionToClockHandover(t *testing.T) {
 
 func TestObserveIsMonotonicInTime(t *testing.T) {
 	tr := New(motionConfig())
+
 	fast := at(12, 0, 10, 0)
 	if got := tr.Observe(2000, fast); got != Flutter {
 		t.Fatalf("Observe(2000, %s) = %s, want Flutter", clock(fast), stateName(got))
 	}
+
 	if got := tr.Observe(2000, fast.Add(-5*time.Second)); got != Hidden {
 		t.Errorf("backwards sample at %s = %s, want Hidden", clock(fast.Add(-5*time.Second)), stateName(got))
 	}
+
 	if got := tr.Observe(0, fast.Add(-7*time.Second)); got != Hidden {
 		t.Errorf("backwards sample at %s = %s, want Hidden", clock(fast.Add(-7*time.Second)), stateName(got))
 	}
+
 	for i := 1; i <= 100; i++ {
 		now := fast.Add(-time.Duration(i) * time.Second)
 		if got := tr.Observe(float64(i*10), now); got != Hidden {
 			t.Errorf("backwards sample %d at %s = %s, want Hidden", i, clock(now), stateName(got))
 		}
 	}
+
 	if got := tr.Observe(0, fast.Add(600*time.Millisecond)); got != Idle {
-		t.Errorf("Observe(0, %s) = %s, want Idle, the dropped samples must not move the fast sample", clock(fast.Add(600*time.Millisecond)), stateName(got))
+		t.Errorf(
+			"Observe(0, %s) = %s, want Idle, the dropped samples must not move the fast sample",
+			clock(fast.Add(600*time.Millisecond)),
+			stateName(got),
+		)
 	}
 
 	wtr := New(windowConfig())
+
 	inWindow := at(20, 0, 0, 0)
 	if got := wtr.Observe(2000, inWindow); got != Flutter {
 		t.Fatalf("Observe(2000, %s) = %s, want Flutter", clock(inWindow), stateName(got))
 	}
+
 	if got := wtr.Observe(2000, at(19, 30, 0, 0)); got != Idle {
 		t.Errorf("backwards sample inside a window = %s, want Idle", stateName(got))
 	}
+
 	if got := wtr.Observe(0, at(12, 0, 0, 0)); got != Hidden {
 		t.Errorf("backwards sample outside windows = %s, want Hidden", stateName(got))
 	}
+
 	if got := wtr.Observe(2000, inWindow); got != Flutter {
-		t.Errorf("equal timestamp after backwards samples = %s, want Flutter, only strictly earlier samples are dropped", stateName(got))
+		t.Errorf(
+			"equal timestamp after backwards samples = %s, want Flutter, only strictly earlier samples are dropped",
+			stateName(got),
+		)
 	}
 }

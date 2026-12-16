@@ -46,7 +46,7 @@ in {
       default = pkgs.callPackage ./shell.nix {
         inherit version;
         pink-ribbon-artwork = pkgs.callPackage ./artwork {inherit (cfg) style;};
-        pink-ribbon-tracker = pkgs.callPackage ./tracker/nix/package.nix {inherit version;};
+        pink-ribbon-tracker = pkgs.callPackage ./nix/package.nix {inherit version;};
       };
       description = ''
         The overlay launcher. It must accept a `settings` override argument,
