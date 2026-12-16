@@ -1,7 +1,7 @@
 # SVG artwork for one frame of the plush pink ribbon bow sprite.
 # Logical canvas is 160 x 136 and the knot centre is pinned to (80, 46)
 # in every frame, so the bow never translates during the loop.
-lib: {
+_lib: {
   frame,
   frames,
 }: let
@@ -20,9 +20,7 @@ lib: {
   c2 = cosAt (2 * frame);
   breathe = r3 (1.0 + 0.02 * (s1 + 1.0)); # loops breathe 1.00 to 1.04
   swayL = r3 (4.6 * sinAt (frame + 2)); # tails sway around the knot
-  swayR = r3 (-4.6 * sinAt (frame + 5));
-  crawlX = r3 (2.4 * c2); # fur noise field drifts smoothly
-  crawlY = r3 (2.0 * s2);
+  swayR = r3 (-4.6 * sinAt (frame + 5)); # fur noise field drifts smoothly
   napX = r3 (1.6 * c2); # plush nap texture drifts the other way
   napY = r3 (1.3 * s2);
   furSeed = frame + 3; # per-frame seed for the fuzzy outline
