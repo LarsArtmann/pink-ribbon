@@ -30,7 +30,7 @@ nix flake check -L                       # Go tests in the sandbox, artwork cont
 nix build .#pink-ribbon-cursor --no-link # the launcher
 nix run .                                # the overlay from the tree, in the foreground
 nix fmt -- <files>                       # Alejandra on exactly these files
-cd tracker && go vet ./... && go test ./... -count=1 -cover
+go vet ./... && go test -tags libinput ./... -count=1 -cover
 ```
 
 On a host without the dev shell, the Go tests need

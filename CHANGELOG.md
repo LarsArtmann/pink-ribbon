@@ -4,6 +4,17 @@
 
 First release.
 
+## Unreleased
+
+- The Go module moved to the repository root (`cmd/`, `internal/`, `nix/`), the
+  module path is `github.com/LarsArtmann/pink-ribbon`, and the cgo binding of
+  libinput sits behind a `libinput` build tag: plain `go build`, `go vet`,
+  BuildFlow and CI compile a pure-Go stub, the flake builds the real one and
+  runs the tests under the race detector.
+- `encoding/json/v2` (Go 1.27), a curated `.golangci.yml`, a CI workflow that
+  runs the flake checks and the race tests, a `.buildflow.yml`, and an
+  installation-free README that documents the niri screencast rule.
+
 - Quickshell overlay that draws a fluffy pink bow beside the pointer on every
   screen, on the overlay layer, click-through everywhere.
 - `pink-ribbon-tracker`: a Go daemon that integrates unaccelerated libinput
