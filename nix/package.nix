@@ -10,7 +10,7 @@ buildGoModule {
   pname = "pink-ribbon-tracker";
   inherit version;
 
-  src = lib.cleanSource ./.;
+  src = lib.cleanSource ../.;
   # The module has no dependencies beyond the standard library, so there is
   # nothing to vendor. libinput and libudev are linked through cgo.
   vendorHash = null;
@@ -32,6 +32,9 @@ buildGoModule {
   # go vet and the linters compile the stub and need no libinput headers.
   # The package always builds the real one.
   tags = ["libinput"];
+
+  # The main package is not at the module root.
+  subPackages = ["cmd/pink-ribbon-tracker"];
 
   # go test runs in the sandbox without input devices; the one test that
   # opens a seat skips itself there. The race detector runs here because

@@ -8,7 +8,7 @@
     nixpkgs,
   }: let
     inherit (nixpkgs) lib;
-    version = "0.1.0";
+    version = "0.1.2";
 
     systems = [
       "x86_64-linux"
@@ -179,7 +179,7 @@
             check '.wantedBy == ["graphical-session.target"]'
             check '.after == ["graphical-session.target"]'
             check '.execStart | endswith("/bin/pink-ribbon-cursor")'
-            check '.memoryMax == "256M"'
+            check '.memoryMax == "512M"'
             check '.failedAssertions == []'
             echo "$missingGroup" | jq -e 'length == 1 and (.[0] | contains("input group"))' > /dev/null \
               || { echo "FAIL: the module did not refuse a system without an input-group user: $missingGroup"; exit 1; }

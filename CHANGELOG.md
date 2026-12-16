@@ -4,8 +4,17 @@
 
 First release.
 
-## Unreleased
+## 0.1.2 (2026-12-16)
 
+- The user unit's `MemoryMax` is 512M instead of 256M: the overlay with its
+  tracker child and Qt caches measured 255 to 268 MB, so 256M was a ceiling it
+  already touched (2026-12-16, live).
+
+## 0.1.1 (2026-12-16)
+
+- The tracker package installs its binary again: `subPackages` names
+  `cmd/pink-ribbon-tracker` and the source is the repository root, so a build
+  no longer produces an output without `bin/`.
 - The Go module moved to the repository root (`cmd/`, `internal/`, `nix/`), the
   module path is `github.com/LarsArtmann/pink-ribbon`, and the cgo binding of
   libinput sits behind a `libinput` build tag: plain `go build`, `go vet`,

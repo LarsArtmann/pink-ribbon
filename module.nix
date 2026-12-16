@@ -126,7 +126,10 @@ in {
           ExecStart = lib.getExe package;
           Restart = "always";
           RestartSec = "3s";
-          MemoryMax = "256M";
+          # Measured 2026-12-16: the overlay with the tracker child and its
+          # Qt caches sits at 255 to 268 MB, i.e. at a 256M ceiling. 512M
+          # gives the Qt allocator headroom while still bounding the unit.
+          MemoryMax = "512M";
           NoNewPrivileges = true;
           PrivateTmp = true;
           ProtectKernelTunables = true;
