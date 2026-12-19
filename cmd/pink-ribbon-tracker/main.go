@@ -24,6 +24,32 @@ import (
 	"github.com/LarsArtmann/pink-ribbon/internal/policy"
 )
 
+const (
+	// eventBuffer is how many pointer events may queue while the loop is
+	// busy with a report.
+	eventBuffer = 256
+
+	// failureBuffer is one error for each source that can fail: the seat
+	// and the overlay input.
+	failureBuffer = 2
+
+	// lineBuffer is how many overlay lines may queue behind the loop.
+	lineBuffer = 64
+
+	// scanStart is the overlay input scanner's initial buffer.
+	scanStart = 64 * 1024
+
+	// scanLimit is the longest overlay line the scanner accepts.
+	scanLimit = 1024 * 1024
+
+	// writeBuffer is the size of the buffered stdout writer.
+	writeBuffer = 32 * 1024
+
+	// clockTick is how often the report is refreshed without events, so a
+	// clock window opens within one tick.
+	clockTick = 20 * time.Millisecond
+)
+
 func main() {
 	if err := run(os.Stdin, os.Stdout, os.Stderr, os.Args[1:]); err != nil {
 		fmt.Fprintln(os.Stderr, "pink-ribbon-tracker: "+err.Error())
@@ -45,7 +71,7 @@ func (w *windowFlags) String() string {
 func (w *windowFlags) Set(value string) error {
 	window, err := policy.ParseWindow(value)
 	if err != nil {
-		return err
+		return fmt.Errorf("--window: %w", err)
 	}
 
 	*w = append(*w, window)
@@ -78,17 +104,17 @@ func parseOptions(stderr io.Writer, args []string) (options, error) {
 
 	parsed := options{}
 	flags.StringVar(&parsed.seat, "seat", defaultSeat, "udev seat whose pointer devices are read")
-	flags.Float64Var(&parsed.fast, "fast", 1400, "pointer speed in pixels per second from which motion counts as fast")
+	flags.Float64Var(&parsed.fast, "fast", policy.DefaultFastPxPerSecond, "pointer speed in pixels per second from which motion counts as fast")
 	flags.DurationVar(
 		&parsed.hold,
 		"hold",
-		600*time.Millisecond,
+		policy.DefaultHold,
 		"how long the ribbon stays after the last fast sample",
 	)
 	flags.DurationVar(
 		&parsed.calm,
 		"calm",
-		400*time.Millisecond,
+		policy.DefaultCalm,
 		"how long after the last fast sample a shown ribbon keeps its fast animation",
 	)
 	flags.Float64Var(
@@ -106,7 +132,7 @@ func parseOptions(stderr io.Writer, args []string) (options, error) {
 	)
 
 	if err := flags.Parse(args); err != nil {
-		return options{}, err
+		return options{}, fmt.Errorf("flags: %w", err)
 	}
 
 	if len(parsed.windows) == 0 {
@@ -145,22 +171,18 @@ func run(stdin io.Reader, stdout, stderr io.Writer, args []string) error {
 
 	seat, err := libinput.Open(parsed.seat)
 	if err != nil {
-		return err
+		return fmt.Errorf("open seat %q: %w", parsed.seat, err)
 	}
-	defer func() {
-		if closeErr := seat.Close(); closeErr != nil {
-			fmt.Fprintf(os.Stderr, "pink-ribbon: closing the seat: %v\n", closeErr)
-		}
-	}()
+	defer func() { noteClose(seat.Close(), stderr) }()
 
 	tracker.Devices(seat)
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	events := make(chan libinput.Event, 256)
+	events := make(chan libinput.Event, eventBuffer)
 
-	failures := make(chan error, 2)
+	failures := make(chan error, failureBuffer)
 	go func() {
 		failures <- seat.Run(ctx, func(event libinput.Event) {
 			select {
@@ -170,34 +192,30 @@ func run(stdin io.Reader, stdout, stderr io.Writer, args []string) error {
 		})
 	}()
 
-	lines := make(chan []byte, 64)
+	out := bufio.NewWriterSize(stdout, writeBuffer)
+	defer func() { noteFlush(out.Flush(), stderr) }()
 
-	go func() {
-		scanner := bufio.NewScanner(stdin)
-		scanner.Buffer(make([]byte, 0, 64*1024), 1024*1024)
+	return serve(ctx, cancel, tracker, stdin, out, logger, events, failures, parsed.emitEvery)
+}
 
-		for scanner.Scan() {
-			lines <- append([]byte(nil), scanner.Bytes()...)
-		}
-
-		if err := scanner.Err(); err != nil {
-			failures <- fmt.Errorf("overlay input: %w", err)
-
-			return
-		}
-		// The overlay closed its end: it is gone, and so is this job.
-		cancel()
-	}()
-
-	out := bufio.NewWriterSize(stdout, 32*1024)
-	defer func() {
-		if flushErr := out.Flush(); flushErr != nil {
-			fmt.Fprintf(os.Stderr, "pink-ribbon: flushing the output: %v\n", flushErr)
-		}
-	}()
-
-	clock := time.NewTicker(20 * time.Millisecond)
-	defer clock.Stop()
+// serve runs the tracker loop: it reads overlay lines from stdin, applies
+// pointer events from events, and writes every changed report to out. It
+// returns when ctx ends, a source fails, or stdin closes. cancel stops the
+// seat's event pump when a write fails. failures carries errors from the
+// seat and from the overlay input.
+func serve(
+	ctx context.Context,
+	cancel context.CancelFunc,
+	tracker *app.App,
+	stdin io.Reader,
+	out *bufio.Writer,
+	logger *log.Logger,
+	events <-chan libinput.Event,
+	failures chan error,
+	emitEvery time.Duration,
+) error {
+	lines := make(chan []byte, lineBuffer)
+	go readLines(ctx, cancel, stdin, lines, failures)
 
 	var emit <-chan time.Time
 
@@ -216,6 +234,9 @@ func run(stdin io.Reader, stdout, stderr io.Writer, args []string) error {
 			cancel()
 		}
 	}
+
+	clock := time.NewTicker(clockTick)
+	defer clock.Stop()
 
 	for {
 		select {
@@ -250,7 +271,45 @@ func run(stdin io.Reader, stdout, stderr io.Writer, args []string) error {
 		if line != "" {
 			write(line)
 		} else if pending && emit == nil {
-			emit = time.After(parsed.emitEvery)
+			emit = time.After(emitEvery)
 		}
+	}
+}
+
+// readLines copies stdin into lines until it closes, then cancels: the
+// overlay is gone, and so is this job. A read error is reported as a failure.
+func readLines(ctx context.Context, cancel context.CancelFunc, stdin io.Reader, lines chan<- []byte, failures chan<- error) {
+	scanner := bufio.NewScanner(stdin)
+	scanner.Buffer(make([]byte, 0, scanStart), scanLimit)
+
+	for scanner.Scan() {
+		select {
+		case lines <- append([]byte(nil), scanner.Bytes()...):
+		case <-ctx.Done():
+			return
+		}
+	}
+
+	if err := scanner.Err(); err != nil {
+		failures <- fmt.Errorf("overlay input: %w", err)
+
+		return
+	}
+	cancel()
+}
+
+// noteClose reports a failed seat close on stderr. The failure is not fatal:
+// the process is on its way out, but losing the diagnostics would hide it.
+func noteClose(err error, stderr io.Writer) {
+	if err != nil {
+		fmt.Fprintf(stderr, "pink-ribbon: closing the seat: %v\n", err)
+	}
+}
+
+// noteFlush reports a failed output flush on stderr: the last buffered
+// position lines did not reach the overlay.
+func noteFlush(err error, stderr io.Writer) {
+	if err != nil {
+		fmt.Fprintf(stderr, "pink-ribbon: flushing the output: %v\n", err)
 	}
 }
