@@ -25,12 +25,12 @@ what it was built and tested on).
 ## Run it without NixOS
 
 ```sh
-nix run github:LarsArtmann/pink-ribbon
+nix profile install github:LarsArtmann/pink-ribbon   # puts pink-ribbon-cursor on PATH
+nix run github:LarsArtmann/pink-ribbon               # or run it in the foreground
 ```
 
-That starts the overlay in the foreground with the default settings. The user
-must be in the `input` group: the tracker reads pointer motion through
-libinput.
+Both start the overlay with the default settings. The user must be in the
+`input` group: the tracker reads pointer motion through libinput.
 
 ## How it works
 
@@ -125,12 +125,14 @@ The layout of the repository:
 
 | Path                  | What it is                                                                            |
 | --------------------- | ------------------------------------------------------------------------------------- |
-| `flake.nix`           | Packages, module, checks, dev shell                                                   |
-| `module.nix`          | The NixOS module                                                                      |
-| `shell.nix`           | The launcher package: env plus a wrapped Quickshell                                   |
-| `pink-ribbon-cursor/` | The overlay QML                                                                       |
+| `flake.nix`           | Packages, module, checks, dev shell                                   |
+| `module.nix`          | The NixOS module                                                      |
+| `shell.nix`           | The launcher package: env plus a wrapped Quickshell                   |
+| `nix/package.nix`     | The tracker's Go package: cgo, race-tested in the sandbox             |
+| `pink-ribbon-cursor/` | The overlay QML                                                       |
 | `cmd/`, `internal/`   | The Go tracker: the daemon plus its estimate, libinput, policy, wire and app packages |
-| `artwork/`            | The two styles and the selector                                                       |
+| `artwork/`            | The two styles and the selector                                       |
+| `tools/`              | QML introspection against Quickshell's `.qmltypes`, and the first mask probe |
 
 `AGENTS.md` holds the engineering notes for AI sessions, `STACK.md` the
 decision record behind the dependencies.

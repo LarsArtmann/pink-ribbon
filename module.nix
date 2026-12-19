@@ -7,7 +7,7 @@
   ...
 }: let
   cfg = config.services.pink-ribbon-cursor;
-  version = "0.1.0";
+  version = "0.1.2";
 
   setting = description: {
     type = lib.types.nullOr (lib.types.oneOf [
