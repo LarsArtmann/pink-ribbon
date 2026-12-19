@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bufio"
 	"bytes"
 	"context"
 	"errors"
@@ -11,6 +10,12 @@ import (
 	"time"
 
 	"github.com/LarsArtmann/pink-ribbon/internal/app"
+)
+
+// Static errors, so the tests never build dynamic ones.
+var (
+	errOverlayGone  = errors.New("the overlay's pipe is gone")
+	errOverlayInput = errors.New("the overlay's input is broken")
 )
 
 func TestParseOptionsDefaults(t *testing.T) {
@@ -80,14 +85,14 @@ func TestParseOptionsRejectsBadInput(t *testing.T) {
 type failingWriter struct{}
 
 func (failingWriter) Write([]byte) (int, error) {
-	return 0, errors.New("the overlay's pipe is gone")
+	return 0, errOverlayGone
 }
 
 // failingReader fails every read, as a broken overlay input would.
 type failingReader struct{}
 
 func (failingReader) Read([]byte) (int, error) {
-	return 0, errors.New("the overlay's input is broken")
+	return 0, errOverlayInput
 }
 
 func TestNoteCloseReportsOnlyFailures(t *testing.T) {
@@ -112,7 +117,7 @@ func TestNoteFlushReportsOnlyFailures(t *testing.T) {
 	t.Parallel()
 
 	var stderr bytes.Buffer
-	noteFlush(errors.New("the overlay's pipe is gone"), &stderr)
+	noteFlush(errOverlayGone, &stderr)
 
 	got := stderr.String()
 	if !strings.Contains(got, "flushing the output") || !strings.Contains(got, "the overlay's pipe is gone") {
@@ -139,9 +144,8 @@ func TestServeWritesTheFixedPosition(t *testing.T) {
 
 	done := make(chan error, 1)
 	go func() {
-		out := bufio.NewWriterSize(stdout, writeBuffer)
 		done <- serve(
-			ctx, cancel, tracker, stdin, out, log.New(stderr, "", 0),
+			ctx, cancel, tracker, stdin, stdout, log.New(stderr, "", 0),
 			nil, nil, app.DefaultEmitEvery,
 		)
 	}()
@@ -188,9 +192,8 @@ func TestServeStopsWhenTheOutputFails(t *testing.T) {
 
 	done := make(chan error, 1)
 	go func() {
-		out := bufio.NewWriterSize(failingWriter{}, writeBuffer)
 		done <- serve(
-			ctx, cancel, tracker, stdin, out, log.New(stderr, "", 0),
+			ctx, cancel, tracker, stdin, failingWriter{}, log.New(stderr, "", 0),
 			nil, nil, app.DefaultEmitEvery,
 		)
 	}()
