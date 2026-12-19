@@ -4,7 +4,7 @@ Honest inventory of what pink-ribbon ships, with the evidence that each claim
 is true. Statuses answer one question: does working code exist, and if not,
 why not?
 
-**Created:** 2026-12-19 · docs-health audit (every file read, claims verified against code) · basis: repository state at `f2cc3eb` (fixes landed as later auto-commits)
+**Created:** 2026-05-01 · docs-health audit (every file read, claims verified against code) · basis: repository state at `f2cc3eb` (fixes landed as later auto-commits)
 
 ## Status legend
 
