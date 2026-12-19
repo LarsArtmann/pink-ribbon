@@ -180,7 +180,7 @@ func (s *Seat) Run(ctx context.Context, fn func(Event)) error {
 
 	for {
 		var pollErr C.int
-	switch r := C.pink_wait(s.li, C.int(s.wakeR.Fd()), &pollErr); r {
+		switch r := C.pink_wait(s.li, C.int(s.wakeR.Fd()), &pollErr); r {
 		case 0:
 			drain(s.wakeR)
 			s.mu.Lock()
