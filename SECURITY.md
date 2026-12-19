@@ -41,4 +41,4 @@ Please do **not** open public issues for security problems. Report privately ins
 
 ---
 
-_Maintained with [securitymd](https://github.com/LarsArtmann/securitymd). Last updated: 2026-12-16._
+_Maintained with [securitymd](https://github.com/LarsArtmann/securitymd). Last updated: 2026-12-19._
