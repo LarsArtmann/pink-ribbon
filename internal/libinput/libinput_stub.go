@@ -1,8 +1,8 @@
 //go:build !(linux && cgo && libinput)
 
-// Package libinput, stub build: without cgo (or off Linux) the tracker
-// cannot read libinput, so every entry point answers ErrNoCGO. The real
-// implementation is libinput.go, selected by "//go:build linux && cgo".
+// Package libinput is the cgo-less stub: without cgo (or off Linux) the
+// tracker cannot read libinput, so every entry point answers ErrNoCGO. The
+// real implementation is libinput.go, selected by "//go:build linux && cgo".
 // The stub exists so that go build, go vet and the linters run on a machine
 // without the libinput and libudev development headers; the flake and the
 // NixOS module always build with cgo.
@@ -57,7 +57,9 @@ func (s *Seat) Close() error {
 
 // Run always fails without cgo.
 func (s *Seat) Run(ctx context.Context, fn func(Event)) error {
-	_, _, _ = s, ctx, fn
+	_ = s
+	_ = ctx
+	_ = fn
 
 	return ErrNoCGO
 }
