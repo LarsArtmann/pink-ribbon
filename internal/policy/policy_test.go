@@ -62,12 +62,14 @@ func runSteps(t *testing.T, tr *Tracker, base time.Time, steps []observeStep) {
 }
 
 func TestStateOrdering(t *testing.T) {
+	t.Parallel()
 	if Hidden != 0 || Idle != 1 || Flutter != 2 {
 		t.Fatalf("const order changed: Hidden=%d Idle=%d Flutter=%d", Hidden, Idle, Flutter)
 	}
 }
 
 func TestTrackerInWindow(t *testing.T) {
+	t.Parallel()
 	tr := New(Config{Windows: DefaultWindows()})
 
 	cases := []struct {
@@ -94,6 +96,7 @@ func TestTrackerInWindow(t *testing.T) {
 }
 
 func TestNewNormalisesConfig(t *testing.T) {
+	t.Parallel()
 	defaults := Config{
 		FastPxPerSecond: 1400,
 		Hold:            600 * time.Millisecond,
@@ -122,6 +125,8 @@ func TestNewNormalisesConfig(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			if got := New(tc.in).Config(); !reflect.DeepEqual(got, tc.want) {
 				t.Errorf("Config() = %+v, want %+v", got, tc.want)
 			}
@@ -141,6 +146,7 @@ func TestNewNormalisesConfig(t *testing.T) {
 }
 
 func TestObserve(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name  string
 		cfg   Config
@@ -235,12 +241,15 @@ func TestObserve(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			runSteps(t, New(tc.cfg), tc.base, tc.steps)
 		})
 	}
 }
 
 func TestMotionToClockHandover(t *testing.T) {
+	t.Parallel()
 	tr := New(windowConfig())
 	base := at(18, 59, 59, 0)
 	runSteps(t, tr, base, []observeStep{
@@ -253,6 +262,7 @@ func TestMotionToClockHandover(t *testing.T) {
 }
 
 func TestObserveIsMonotonicInTime(t *testing.T) {
+	t.Parallel()
 	tr := New(motionConfig())
 
 	fast := at(12, 0, 10, 0)

@@ -11,7 +11,11 @@ import (
 	"github.com/LarsArtmann/pink-ribbon/internal/wire"
 )
 
-var t0 = time.Date(2026, 12, 15, 13, 0, 0, 0, time.Local)
+// testZone stands in for time.Local: the policy reads the hour of whatever
+// location now carries, and a fixed zone keeps the tests deterministic.
+var testZone = time.FixedZone("PINKRIBBONTEST", 0)
+
+var t0 = time.Date(2026, 12, 15, 13, 0, 0, 0, testZone)
 
 func newApp(t *testing.T) *App {
 	t.Helper()
@@ -35,14 +39,19 @@ func newApp(t *testing.T) *App {
 func fixAt(t *testing.T, app *App, x, y float64, now time.Time) {
 	t.Helper()
 
-	fixed, err := app.Line([]byte(`{"type":"fix","x":`+jsonNumber(x)+`,"y":`+jsonNumber(y)+`}`), now)
+	fixed, err := app.Line([]byte(`{"type":"fix","x":`+jsonNumber(t, x)+`,"y":`+jsonNumber(t, y)+`}`), now)
 	if err != nil || !fixed {
 		t.Fatalf("fix line: fixed=%v err=%v", fixed, err)
 	}
 }
 
-func jsonNumber(v float64) string {
-	raw, _ := json.Marshal(v)
+func jsonNumber(t *testing.T, v float64) string {
+	t.Helper()
+
+	raw, err := json.Marshal(v)
+	if err != nil {
+		t.Fatalf("marshal %v: %v", v, err)
+	}
 
 	return string(raw)
 }
@@ -59,6 +68,7 @@ func decode(t *testing.T, line string) wire.Pos {
 }
 
 func TestUnknownPositionProbesFull(t *testing.T) {
+	t.Parallel()
 	app := newApp(t)
 
 	got := app.Report(t0)
@@ -68,6 +78,7 @@ func TestUnknownPositionProbesFull(t *testing.T) {
 }
 
 func TestUnknownWithButtonHeldDoesNotProbe(t *testing.T) {
+	t.Parallel()
 	app := newApp(t)
 	app.Event(libinput.Event{Type: libinput.Button, Code: 0x110, Down: true}, t0)
 
@@ -77,6 +88,7 @@ func TestUnknownWithButtonHeldDoesNotProbe(t *testing.T) {
 }
 
 func TestFixEnablesHoleProbe(t *testing.T) {
+	t.Parallel()
 	app := newApp(t)
 	fixAt(t, app, 100, 200, t0)
 
@@ -87,6 +99,7 @@ func TestFixEnablesHoleProbe(t *testing.T) {
 }
 
 func TestFastMotionDisarmsAndFlutters(t *testing.T) {
+	t.Parallel()
 	app := newApp(t)
 	fixAt(t, app, 100, 200, t0)
 
@@ -107,6 +120,7 @@ func TestFastMotionDisarmsAndFlutters(t *testing.T) {
 }
 
 func TestSlowMotionKeepsHoleProbe(t *testing.T) {
+	t.Parallel()
 	app := newApp(t)
 	fixAt(t, app, 100, 200, t0)
 
@@ -123,6 +137,7 @@ func TestSlowMotionKeepsHoleProbe(t *testing.T) {
 }
 
 func TestRibbonStaysThenHides(t *testing.T) {
+	t.Parallel()
 	app := newApp(t)
 	fixAt(t, app, 100, 200, t0)
 
@@ -153,25 +168,27 @@ func TestRibbonStaysThenHides(t *testing.T) {
 }
 
 func TestClockWindowShowsIdle(t *testing.T) {
+	t.Parallel()
 	app := newApp(t)
 
-	evening := time.Date(2026, 12, 15, 19, 30, 0, 0, time.Local)
+	evening := time.Date(2026, 12, 15, 19, 30, 0, 0, testZone)
 	if got := app.Report(evening).State; got != int(policy.Idle) {
 		t.Fatalf("state at 19:30 = %d, want idle", got)
 	}
 
-	night := time.Date(2026, 12, 16, 2, 0, 0, 0, time.Local)
+	night := time.Date(2026, 12, 16, 2, 0, 0, 0, testZone)
 	if got := app.Report(night).State; got != int(policy.Idle) {
 		t.Fatalf("state at 02:00 = %d, want idle", got)
 	}
 
-	noon := time.Date(2026, 12, 15, 12, 0, 0, 0, time.Local)
+	noon := time.Date(2026, 12, 15, 12, 0, 0, 0, testZone)
 	if got := app.Report(noon).State; got != int(policy.Hidden) {
 		t.Fatalf("state at noon = %d, want hidden", got)
 	}
 }
 
 func TestButtonDisarmsProbe(t *testing.T) {
+	t.Parallel()
 	app := newApp(t)
 	fixAt(t, app, 100, 200, t0)
 	app.Event(libinput.Event{Type: libinput.Button, Code: 0x110, Down: true}, t0)
@@ -189,6 +206,7 @@ func TestButtonDisarmsProbe(t *testing.T) {
 }
 
 func TestAbsolutePointerLosesPosition(t *testing.T) {
+	t.Parallel()
 	app := newApp(t)
 	fixAt(t, app, 100, 200, t0)
 	app.Event(libinput.Event{Type: libinput.MotionAbsolute, Device: "Tablet"}, t0)
@@ -199,6 +217,7 @@ func TestAbsolutePointerLosesPosition(t *testing.T) {
 }
 
 func TestMotionCrossesOutput(t *testing.T) {
+	t.Parallel()
 	app := newApp(t)
 	fixAt(t, app, 3071.5, 10, t0)
 	app.Event(libinput.Event{Type: libinput.Motion, DX: 2, DY: 0}, t0)
@@ -209,6 +228,7 @@ func TestMotionCrossesOutput(t *testing.T) {
 }
 
 func TestSyncEmitsOnChangeOnly(t *testing.T) {
+	t.Parallel()
 	app := newApp(t)
 	fixAt(t, app, 100, 200, t0)
 
@@ -242,6 +262,7 @@ func TestSyncEmitsOnChangeOnly(t *testing.T) {
 }
 
 func TestForceSkipsInterval(t *testing.T) {
+	t.Parallel()
 	app := newApp(t)
 	app.Sync(t0, false)
 	fixAt(t, app, 5, 5, t0)
@@ -253,6 +274,7 @@ func TestForceSkipsInterval(t *testing.T) {
 }
 
 func TestLineReportsFixAndRejectsGarbage(t *testing.T) {
+	t.Parallel()
 	app := New(Config{Log: t.Logf})
 
 	fixed, err := app.Line([]byte(`{"type":"fix","x":1,"y":2}`), t0)
@@ -281,6 +303,7 @@ func TestLineReportsFixAndRejectsGarbage(t *testing.T) {
 }
 
 func TestLineCarriesOutputName(t *testing.T) {
+	t.Parallel()
 	app := New(Config{Log: t.Logf})
 
 	fixed, err := app.Line([]byte(`{"type":"fix","x":5000,"y":10,"output":"DP-9"}`), t0)
@@ -294,6 +317,7 @@ func TestLineCarriesOutputName(t *testing.T) {
 }
 
 func TestDefaultsFillConfig(t *testing.T) {
+	t.Parallel()
 	app := New(Config{})
 	if app.disarm != DefaultDisarmPxPerSecond || app.emitEvery != DefaultEmitEvery {
 		t.Fatalf("defaults not applied: disarm=%v emit=%v", app.disarm, app.emitEvery)
