@@ -11,10 +11,18 @@ Thanks for your interest in contributing!
 
 ## Development Setup
 
-Run the following commands to set up your development environment:
+Nix is the development environment:
 
-    go test ./... -race
-    golangci-lint run ./...
+    nix develop                                   # go, gopls, libinput, quickshell, alejandra
+    nix flake check -L                            # the full gate: Go tests, artwork contract, module shape, formatting
+    go vet ./... && go test -tags libinput ./...  # inside the dev shell
+    nix fmt -- <files>                            # Alejandra on the Nix files you touched
+
+The cgo binding of libinput sits behind a `libinput` build tag: without the
+tag (plain `go test`, CI, BuildFlow) a pure-Go stub compiles, so the race
+tests run on any machine. The flake always builds the real binding.
+
+CI runs the flake checks and the race tests on every push and pull request.
 
 ## Reporting Issues
 

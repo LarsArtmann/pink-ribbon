@@ -13,6 +13,7 @@ dependency decisions are in `STACK.md`.
 | `flake.nix`                      | Packages, the NixOS module, the checks, the dev shell                                   |
 | `module.nix`                     | `services.pink-ribbon-cursor`: options and the hardened user unit                       |
 | `shell.nix`                      | The launcher: environment from `settings`, wrapped Quickshell, `bin/pink-ribbon-cursor` |
+| `nix/package.nix`                | The tracker's Go package: cgo, the `libinput` tag, `-race` tests in the sandbox         |
 | `pink-ribbon-cursor/shell.qml`   | The overlay                                                                             |
 | `cmd/pink-ribbon-tracker`        | The daemon: flags, libinput loop, stdin lines, 20 ms tick                               |
 | `internal/estimate`              | Dead reckoning: outputs, motion, fixes, speed over a 120 ms window                      |
@@ -32,6 +33,10 @@ nix run .                                # the overlay from the tree, in the for
 nix fmt -- <files>                       # Alejandra on exactly these files
 go vet ./... && go test -tags libinput ./... -count=1 -cover
 ```
+
+CI (`.github/workflows/check.yml`) runs `nix flake check -L` and the race
+stub tests on every push and pull request, and Dependabot updates the pinned
+Actions weekly.
 
 On a host without the dev shell, the Go tests need
 `PKG_CONFIG_PATH` with `libinput-dev` and `systemd-minimal-libs-dev`, and
@@ -86,19 +91,20 @@ On a host without the dev shell, the Go tests need
   `XDG_RUNTIME_DIR=/run/user/1000` and
   `DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus`.
 - The libinput package is cgo and needs the libinput and libudev development
-  headers. Without them a plain `go build ./...` fails on pkg-config, which is
-  what BuildFlow's Go steps hit. The real file carries
-  `//go:build linux && cgo`, `libinput_stub.go` (`!cgo || !linux`) answers
-  `ErrNoCGO`, and `.buildflow.yml` sets `CGO_ENABLED=0` for the tool
-  subprocesses. The flake always builds and tests the cgo path.
+  headers, but only under `-tags libinput`: the real file carries
+  `//go:build linux && cgo` plus the tag, `libinput_stub.go` (`!cgo || !linux`)
+  answers `ErrNoCGO`. Plain `go build`, `go vet`, BuildFlow and CI compile the
+  stub and need no headers, which is also why their race tests run anywhere.
+  The flake always builds and tests the cgo path.
 - `encoding/json/v2` needs `go 1.27` in `go.mod`; the compiler refuses
   it under an older directive with "requires go1.27 or later".
-- `.buildflow.yml` skips `pytest-test` (no Python here) and `test-race` (the
-  race detector forces cgo, which needs the libinput headers BuildFlow does
-  not have; the flake runs the tests). Run `buildflow` rather than the
-  individual linters. `docs-gates annotate .` is the docs gate; it rejects any
+- `.buildflow.yml` skips `pytest-test` (no Python here). Run `buildflow`
+  rather than the individual linters. `docs-gates annotate .` is the docs gate; it rejects any
   word glued to an inline code span, so write `` `git add` `` with a space
   after it.
+- The release version lives twice: `flake.nix` and `module.nix`. They diverged
+  silently once (the module's default package sat at 0.1.0 while the flake
+  moved to 0.1.2, spotted 2026-12-16): bump both.
 - Deliberate non-fixes, so a later session does not "repair" them:
   art-dupl calls the stub's `Event`/`EventType` duplicates of the cgo file's
   (they must mirror it); go-auto-upgrade wants `samber/lo` for one for-range
