@@ -7,6 +7,7 @@ import (
 	"io"
 	"log"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -20,6 +21,39 @@ var (
 	errOverlayInput = errors.New("the overlay's input is broken")
 	errCloseSeat    = errors.New("device busy")
 )
+
+// lockedBuffer is a bytes.Buffer the tests may poll while the serve
+// goroutine writes it; the race detector requires the lock.
+type lockedBuffer struct {
+	mu sync.Mutex
+	b  bytes.Buffer
+}
+
+func (l *lockedBuffer) Write(p []byte) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	return l.b.Write(p)
+}
+
+func (l *lockedBuffer) String() string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	return l.b.String()
+}
+
+func (l *lockedBuffer) Len() int {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	return l.b.Len()
+}
+
+// pollable is the stdout surface waitFor inspects.
+type pollable interface {
+	String() string
+}
 
 func TestParseOptionsDefaults(t *testing.T) {
 	t.Parallel()
@@ -139,8 +173,8 @@ func TestServeWritesTheFixedPosition(t *testing.T) {
 
 	tracker := app.New(app.Config{})
 	stdin := bytes.NewBufferString(`{"type":"fix","x":10,"y":20}` + "\n")
-	stdout := &bytes.Buffer{}
-	stderr := &bytes.Buffer{}
+	stdout := &lockedBuffer{}
+	stderr := &lockedBuffer{}
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -173,7 +207,7 @@ func TestServeWritesTheFixedPosition(t *testing.T) {
 
 // waitFor polls stdout for want for up to two seconds, so the tests follow
 // the loop's real timing instead of sleeping fixed amounts.
-func waitFor(t *testing.T, stdout *bytes.Buffer, want, what string) {
+func waitFor(t *testing.T, stdout pollable, want, what string) {
 	t.Helper()
 
 	deadline := time.Now().Add(2 * time.Second)
@@ -193,8 +227,8 @@ func TestServeEmitsTheHeldBackReport(t *testing.T) {
 
 	tracker := app.New(app.Config{})
 	pr, pw := io.Pipe()
-	stdout := &bytes.Buffer{}
-	stderr := &bytes.Buffer{}
+	stdout := &lockedBuffer{}
+	stderr := &lockedBuffer{}
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -245,7 +279,7 @@ func TestServeStopsWhenTheOutputFails(t *testing.T) {
 
 	tracker := app.New(app.Config{})
 	stdin := bytes.NewBufferString(`{"type":"fix","x":1,"y":2}` + "\n")
-	stderr := &bytes.Buffer{}
+	stderr := &lockedBuffer{}
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
