@@ -6,7 +6,7 @@ why not?
 
 **Created:** 2026-12-16 · docs-health audit (every file read, claims verified against code) · basis: repository state at `f2cc3eb`
 
-## Legend
+## Status legend
 
 | Status               | Meaning                                                                       |
 | -------------------- | ----------------------------------------------------------------------------- |
