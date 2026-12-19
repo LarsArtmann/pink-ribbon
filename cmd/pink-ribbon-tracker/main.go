@@ -306,16 +306,6 @@ func (l *reportLoop) sync(now time.Time) {
 	}
 }
 
-// applyLine applies one overlay line and reports whether it carried a fix.
-func applyLine(tracker *app.App, line []byte, logger *log.Logger, now time.Time) bool {
-	fixed, err := tracker.Line(line, now)
-	if err != nil {
-		logger.Print(err)
-	}
-
-	return fixed
-}
-
 // readLines copies stdin into lines until it closes, then cancels: the
 // overlay is gone, and so is this job. A read error is reported as a failure.
 func readLines(
