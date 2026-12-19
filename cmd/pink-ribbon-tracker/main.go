@@ -226,8 +226,8 @@ func (o overlayOut) write(line string) {
 
 // serve runs the tracker loop: it reads overlay lines from stdin, applies
 // pointer events from events, and writes every changed report to out. It
-// returns when ctx ends, a source fails, or stdin closes. cancel stops the
-// seat's event pump when a write fails. failures carries errors from the
+// returns when ctx ends, a source fails, or stdin closes; cancel stops the
+// seat's event pump when a write fails, and failures carries errors from the
 // seat and from the overlay input.
 func serve(
 	ctx context.Context,
