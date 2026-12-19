@@ -214,6 +214,7 @@
             pkgs.udev
             pkgs.quickshell
             pkgs.alejandra
+            pkgs.govulncheck
           ];
         };
       }

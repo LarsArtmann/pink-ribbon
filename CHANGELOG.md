@@ -12,7 +12,7 @@
 - The tracker's error paths are covered by tests: the seat-close and
   output-flush notes, the serve loop's fix report, failing-output exit and
   held-back report (emit timer), the overlay-input failure and exit paths,
-  and the `--seat` flag in a stub build. cmd coverage 27.3% to 57.3%.
+  and the `--seat` flag in a stub build. cmd coverage 27.3% to 65.3%.
 - Rotated outputs: verified, no code needed. niri adds pointer deltas raw in
   logical space (source-verified against `src/input/mod.rs` and smithay;
   no transform in the motion path), which is exactly what the tracker
