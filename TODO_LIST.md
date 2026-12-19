@@ -1,4 +1,4 @@
-# TODO List
+**Created:** 2026-01-01
 
 > Short-term, actionable, bounded work items, each with the evidence that it is open.
 > For long-term vision and unrefined ideas, use ROADMAP.md.
