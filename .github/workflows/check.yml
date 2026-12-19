@@ -4,6 +4,10 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+  schedule:
+    # Mondays 06:00 UTC: the flake check and the race tests against a
+    # week-old nixpkgs, so drift is caught without a push.
+    - cron: "0 6 * * 1"
 
 jobs:
   flake-check:
@@ -18,3 +22,11 @@ jobs:
       - run: nix flake check -L
       - name: Go tests with the race detector
         run: nix develop --command go test -race ./...
+      - name: Go vet
+        run: nix develop --command go vet ./...
+      # Advisory until nixpkgs carries a Go with the fix for GO-2026-7038
+      # (encoding/json/v2, fixed in go1.27.5; see AGENTS.md "Deliberate
+      # non-fixes"). The step reports; it does not block the build.
+      - name: govulncheck (advisory)
+        continue-on-error: true
+        run: nix develop --command govulncheck ./...
