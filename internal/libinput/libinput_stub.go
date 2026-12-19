@@ -65,8 +65,8 @@ func (s *Seat) Run(ctx context.Context, fn func(Event)) error {
 }
 
 // DeviceNames returns nothing without cgo.
-func (s *Seat) DeviceNames() []string {
+func (s *Seat) DeviceNames() ([]string, error) {
 	_ = s
 
-	return nil
+	return nil, ErrNoCGO
 }

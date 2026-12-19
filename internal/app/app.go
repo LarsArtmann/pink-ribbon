@@ -84,7 +84,14 @@ func New(cfg Config) *App {
 // Devices logs what libinput attached, so that a silent tracker can be
 // diagnosed from the journal.
 func (a *App) Devices(seat *libinput.Seat) {
-	a.log("devices: %v", seat.DeviceNames())
+	names, err := seat.DeviceNames()
+	if err != nil {
+		a.log("devices: %v", err)
+
+		return
+	}
+
+	a.log("devices: %v", names)
 }
 
 // Event applies one pointer event taken at now.
