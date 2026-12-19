@@ -39,7 +39,10 @@ func TestOpenAndRun(t *testing.T) {
 		time.Sleep(5 * time.Millisecond)
 	}
 
-	names := seat.DeviceNames()
+	names, err := seat.DeviceNames()
+	if err != nil {
+		t.Fatalf("device names: %v", err)
+	}
 	t.Logf("devices on the seat: %d", len(names))
 
 	if err := seat.Close(); err != nil {
@@ -67,7 +70,11 @@ func TestOpenEmptySeat(t *testing.T) {
 		t.Fatalf("open returned %v", err)
 	}
 	defer seat.Close()
-	if names := seat.DeviceNames(); len(names) != 0 {
+	names, err := seat.DeviceNames()
+	if err != nil {
+		t.Fatalf("device names: %v", err)
+	}
+	if len(names) != 0 {
 		t.Fatalf("a seat without devices listed %v", names)
 	}
 }
