@@ -266,7 +266,12 @@ func serve(
 				return nil
 			}
 
-			if applyLine(tracker, line, logger, time.Now()) {
+			fixed, err := tracker.Line(line, time.Now())
+			if err != nil {
+				logger.Print(err)
+			}
+
+			if fixed {
 				line, _ := tracker.Sync(time.Now(), true)
 				loop.out.write(line)
 
