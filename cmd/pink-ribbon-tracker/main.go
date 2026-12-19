@@ -178,7 +178,7 @@ func run(stdin io.Reader, stdout, stderr io.Writer, args []string) error {
 	if err != nil {
 		return fmt.Errorf("open seat %q: %w", parsed.seat, err)
 	}
-	defer func() { noteClose(seat.Close(), stderr) }()
+	defer func() { note("closing the seat", seat.Close(), stderr) }()
 
 	tracker.Devices(seat)
 
@@ -197,29 +197,54 @@ func run(stdin io.Reader, stdout, stderr io.Writer, args []string) error {
 		})
 	}()
 
-	return serve(ctx, cancel, tracker, stdin, stdout, logger, events, failures, parsed.emitEvery)
+	return serve(ctx, cancel, tracker, stdin, stdout, logger,
+		func(err error) { note("writing to the overlay", err, stderr) },
+		events, failures, parsed.emitEvery)
 }
 
-// overlayOut writes report lines to the overlay's buffered stdout and
-// cancels the job when the overlay's pipe fails.
+// overlayOut writes report lines to the overlay's buffered stdout, notes the
+// first failure, and cancels the job when the overlay's pipe fails.
 type overlayOut struct {
 	w      *bufio.Writer
 	cancel context.CancelFunc
+	note   func(err error)
+	noted  bool
 }
 
-func (o overlayOut) write(line string) {
+// fail notes the first output failure and cancels the job: the loop must not
+// keep writing into a dead pipe, nor flood stderr with the same broken pipe
+// on every line.
+func (o *overlayOut) fail(err error) {
+	if o.noted {
+		return
+	}
+
+	o.noted = true
+	o.note(err)
+	o.cancel()
+}
+
+func (o *overlayOut) write(line string) {
 	if line == "" {
 		return
 	}
 
 	if _, err := o.w.WriteString(line + "\n"); err != nil {
-		o.cancel()
+		o.fail(err)
 
 		return
 	}
 
 	if err := o.w.Flush(); err != nil {
-		o.cancel()
+		o.fail(err)
+	}
+}
+
+// flush writes any lines still buffered and notes a failure, so the last
+// position lines are not lost to an exit without a word.
+func (o *overlayOut) flush() {
+	if err := o.w.Flush(); err != nil {
+		o.fail(err)
 	}
 }
 
@@ -234,6 +259,7 @@ func serve(
 	stdin io.Reader,
 	stdout io.Writer,
 	logger *log.Logger,
+	noteOutput func(err error),
 	events <-chan libinput.Event,
 	failures chan error,
 	emitEvery time.Duration,
@@ -242,9 +268,16 @@ func serve(
 
 	go readLines(ctx, cancel, stdin, lines, failures)
 
+	out := &overlayOut{
+		w:      bufio.NewWriterSize(stdout, writeBuffer),
+		cancel: cancel,
+		note:   noteOutput,
+	}
+	defer out.flush()
+
 	loop := &reportLoop{
 		tracker:   tracker,
-		out:       overlayOut{w: bufio.NewWriterSize(stdout, writeBuffer), cancel: cancel},
+		out:       out,
 		emitEvery: emitEvery,
 	}
 
@@ -289,7 +322,7 @@ func serve(
 // report arms the timer.
 type reportLoop struct {
 	tracker   *app.App
-	out       overlayOut
+	out       *overlayOut
 	emitEvery time.Duration
 	emit      <-chan time.Time
 }
@@ -333,18 +366,10 @@ func readLines(
 	cancel()
 }
 
-// noteClose reports a failed seat close on stderr. The failure is not fatal:
+// note reports a failed cleanup step on stderr. The failure is not fatal:
 // the process is on its way out, but losing the diagnostics would hide it.
-func noteClose(err error, stderr io.Writer) {
+func note(what string, err error, stderr io.Writer) {
 	if err != nil {
-		_, _ = fmt.Fprintf(stderr, "pink-ribbon: closing the seat: %v\n", err)
-	}
-}
-
-// noteFlush reports a failed output flush on stderr: the last buffered
-// position lines did not reach the overlay.
-func noteFlush(err error, stderr io.Writer) {
-	if err != nil {
-		_, _ = fmt.Fprintf(stderr, "pink-ribbon: flushing the output: %v\n", err)
+		_, _ = fmt.Fprintf(stderr, "pink-ribbon: %s: %v\n", what, err)
 	}
 }
