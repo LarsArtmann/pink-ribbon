@@ -31,6 +31,19 @@ If Wayland or niri grows a real pointer decoration surface, the tracker, the
 dead reckoning and the hole probe all become obsolete: the overlay row in
 `STACK.md` carries this as the revisit condition for the whole input design.
 
+## Mirroring the pointer acceleration profile exactly
+
+The tracker integrates unaccelerated deltas while niri applies libinput's
+profile to what it draws; the two coincide only on `flat` at speed 0, which
+is what this host runs (AGENTS.md design facts, 2026-12-19). The designed
+path if this ever matters: niri gains an input-config IPC (its `Request` and
+`Event` enums carry none today, verified against niri-ipc 2026-12-19), the
+overlay forwards the profile and speed over the wire, and the tracker sets
+its own libinput devices to the same settings and integrates the
+accelerated deltas, so libinput's filter runs identically on both sides
+without porting it. Until then the probe corrects the residual within a few
+milliseconds (README "Known limits").
+
 ## An artist's tool chain for the artwork
 
 `STACK.md`: the Nix-generated SVG stands until an artist wants a real tool

@@ -42,7 +42,7 @@ On a host without the dev shell, the Go tests need
 `PKG_CONFIG_PATH` with `libinput-dev` and `systemd-minimal-libs-dev`, and
 `LD_LIBRARY_PATH` with their libraries at run time.
 
-## Design facts, each verified live on 2026-12-15
+## Design facts, each verified live on 2026-12-15 (rotation 2026-12-19)
 
 - **The hole probe.** The overlay's input region is the whole screen minus a
   hole at the estimate. Arming it delivers `entered` with exact window-local
@@ -52,11 +52,28 @@ On a host without the dev shell, the Go tests need
 - **Coordinates.** Window-local coordinates equal compositor logical
   coordinates on this setup (3072x1728 on DP-1). Quickshell reports `dpr=2`
   but the mapping is the identity, offset by `screen.x` and `screen.y`.
-  Rotated outputs are untested.
-- **niri's motion model** (`src/input/mod.rs`, 2414 to 2545): new position is
-  the old one plus the delta; with no output under it, it is clipped to the
-  previous output per axis, else centred on the first output. The tracker
-  mirrors the first part and relies on the probe for the rest.
+- **Rotated outputs.** Verified live on 2026-12-19 by rotating DP-1 to
+  transform 90 over IPC (`niri msg output DP-1 transform 90`, restored right
+  after): Quickshell reports the transformed logical size (1728x3072),
+  identical to niri's `logical` rectangle in both orientations, and back to
+  3072x1728 after restore. Together with the motion model below this is why
+  no transform mapping belongs in the estimate; a rotation fires
+  `onScreensChanged`, the overlay re-sends the layout, and a pointer outside
+  the new layout goes unknown until the next fix.
+- **niri's motion model** (`src/input/mod.rs`, 2414 to 2545; re-verified
+  against main 2026-12-19): new position is the old one plus the delta VERBATIM
+  (`new_pos = pos + event.delta()`), and neither niri nor smithay applies the
+  output transform to relative deltas anywhere in the motion path
+  (smithay's only adjustment is the client scale). With no output under it,
+  the position is clipped to the previous output per axis, else centred on
+  the first output. The tracker mirrors niri exactly: raw deltas, logical
+  rectangles.
+- **Acceleration.** The tracker integrates unaccelerated deltas; niri applies
+  libinput's profile to what it draws. The owner's niri runs
+  `accel-profile "flat"` with speed 0, where the two coincide (niri config
+  read 2026-12-19). niri's IPC exposes no input configuration (verified
+  against niri-ipc's `Request` and `Event` enums, 2026-12-19), so the
+  profile cannot be read; see "Deliberate non-fixes".
 - **Probe modes.** `full` while the position is unknown and no button is held,
   `off` while a button is held or the speed is at or above `--disarm`
   (1000 px/s), `hole` otherwise.
@@ -104,13 +121,24 @@ On a host without the dev shell, the Go tests need
   after it.
 - The release version lives twice: `flake.nix` and `module.nix`. They diverged
   silently once (the module's default package sat at 0.1.0 while the flake
-  moved to 0.1.2, spotted 2026-12-16): bump both.
+  moved to 0.1.2, spotted 2026-12-16): bump both. Both sit at 0.1.3 since
+  2026-12-19.
 - Deliberate non-fixes, so a later session does not "repair" them:
   art-dupl calls the stub's `Event`/`EventType` duplicates of the cgo file's
   (they must mirror it); go-auto-upgrade wants `samber/lo` for one for-range
   (the project is standard library only); govulncheck reports stdlib
   GO-2026-7038 in `encoding/json/v2` (fixed in go 1.27.5, the pinned nixpkgs
-  carries 1.27.4; the message here is a few hundred bytes).
+  carries 1.27.4; the message here is a few hundred bytes; CI runs
+  govulncheck as a non-blocking step for exactly this reason).
+- More deliberate non-fixes from the 2026-12-19 sweep, do not "repair":
+  the rotated-output transform mapping does NOT belong in `internal/estimate`
+  (niri adds deltas raw, see design facts; adding one would break the
+  estimate); the pointer acceleration profile stays unread (no IPC source,
+  see design facts and ROADMAP); erraudit's "bare error interface" warnings
+  on `run` and `App.Line` (advisory only, the signatures are clear);
+  go-structure-linter wants `assets/` and `scripts/` directories for
+  scratch files and a testdata move for the stub (noise; the layout table in
+  the README is the contract).
 
 ## Testing by hand
 

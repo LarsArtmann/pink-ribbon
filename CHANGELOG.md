@@ -33,7 +33,10 @@
   frames on a light background at 2x.
 - CI now also runs `go vet`, a weekly schedule, and govulncheck as a
   non-blocking report (the known stdlib finding GO-2026-7038 needs a Go
-  newer than nixpkgs carries).
+  newer than nixpkgs carries). `docs-gates run .` became a flake check
+  (`docs-gates` input from Artmann-Technologies, nixpkgs follows ours), so
+  doc rot fails the same gate the tests fail; the gate was proven red by
+  planting unharvested reports and green again after cleanup.
 - The v0.1.1 tag is missing from the remote: 0.1.1 exists only as the
   changelog entry and its commits. Left unbackfilled; see TODO_LIST.md.
 
