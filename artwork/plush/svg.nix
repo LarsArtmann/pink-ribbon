@@ -24,7 +24,7 @@ _lib: {
   napX = r3 (1.6 * c2); # plush nap texture drifts the other way
   napY = r3 (1.3 * s2);
   furSeed = frame + 3; # per-frame seed for the fuzzy outline
-  furScale = f (2.6 + 0.5 * s2);
+  furScale = f (1.7 + 0.4 * s2);
 
   breathL = "translate(48 37) scale(${f breathe}) translate(-48 -37)";
   breathR = "translate(112 37) scale(${f breathe}) translate(-112 -37)";
@@ -71,7 +71,7 @@ in
    <stop offset="1" stop-color="#ec4b94"/>
   </linearGradient>
   <filter id="fFur" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
-   <feTurbulence type="fractalNoise" baseFrequency="0.55 0.85" numOctaves="2" seed="${toString furSeed}" result="n"/>
+   <feTurbulence type="fractalNoise" baseFrequency="0.38 0.62" numOctaves="2" seed="${toString furSeed}" result="n"/>
    <feDisplacementMap in="SourceGraphic" in2="n" scale="${furScale}" xChannelSelector="R" yChannelSelector="G"/>
   </filter>
   <filter id="fGlow" x="-40%" y="-40%" width="180%" height="180%" color-interpolation-filters="sRGB">
@@ -103,7 +103,7 @@ in
   <g fill="#ffc2dd" opacity="0.4" filter="url(#fGlow)">
    <path d="${tailL}"/><path d="${tailR}"/><path d="${wingL}"/><path d="${wingR}"/>${knot}
   </g>
-  <g fill="none" stroke="#d94389" stroke-width="3.2" opacity="0.85" filter="url(#fB1)">
+  <g fill="none" stroke="#d94389" stroke-width="3.2" opacity="0.6" filter="url(#fB1)">
    <path d="${tailL}"/><path d="${tailR}"/><path d="${wingL}"/><path d="${wingR}"/>${knot}
   </g>
   <g transform="rotate(${f swayL} 74 50)">
