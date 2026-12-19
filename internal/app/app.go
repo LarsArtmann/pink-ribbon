@@ -4,6 +4,7 @@ package app
 
 import (
 	"encoding/json/v2"
+	"errors"
 	"fmt"
 	"math"
 	"time"
@@ -14,6 +15,9 @@ import (
 	"github.com/LarsArtmann/pink-ribbon/internal/wire"
 )
 
+// errUnknownLineType is wrapped into the error a line of no known type gets.
+var errUnknownLineType = errors.New("unknown type")
+
 const (
 	// DefaultDisarmPxPerSecond is the speed from which the probe turns off:
 	// at that pace the estimate lags the pointer by more than the hole is
@@ -22,6 +26,10 @@ const (
 
 	// DefaultEmitEvery bounds the report rate to the overlay.
 	DefaultEmitEvery = 4 * time.Millisecond
+
+	// speedOneDecimal is the rounding quantum of the reported speed: the
+	// report carries speed to one decimal place.
+	speedOneDecimal = 10.0
 )
 
 // Config sets up an App.
@@ -140,7 +148,7 @@ func (a *App) Line(line []byte, now time.Time) (bool, error) {
 
 		return true, nil
 	default:
-		return false, fmt.Errorf("overlay line %q: unknown type", string(line))
+		return false, fmt.Errorf("overlay line %q: %w", string(line), errUnknownLineType)
 	}
 
 	return false, nil
@@ -169,7 +177,7 @@ func (a *App) Report(now time.Time) wire.Pos {
 		Y:       position.Y,
 		Output:  output,
 		Known:   known,
-		Speed:   math.Round(speed*10) / 10,
+		Speed:   math.Round(speed*speedOneDecimal) / speedOneDecimal,
 		Buttons: a.estimate.ButtonsDown(),
 		State:   int(a.policy.Observe(speed, now)),
 		Probe:   probe,
@@ -180,7 +188,7 @@ func (a *App) Report(now time.Time) wire.Pos {
 // due. A changed report is written at once with force, otherwise no sooner
 // than the emit interval after the previous one; pending then says that a
 // changed report waits for that moment.
-func (a *App) Sync(now time.Time, force bool) (line string, pending bool) {
+func (a *App) Sync(now time.Time, force bool) (string, bool) {
 	report := a.Report(now)
 	if a.haveLast && report == a.last {
 		return "", false

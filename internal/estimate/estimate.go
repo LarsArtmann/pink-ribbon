@@ -59,6 +59,10 @@ const (
 	// fixTolerance is the distance up to which a fix counts as a sub-pixel
 	// correction. A farther fix is a jump, and a jump is not motion.
 	fixTolerance = 4.0
+
+	// minSpeedSamples is how many samples a speed needs: one alone has no
+	// elapsed time to divide by.
+	minSpeedSamples = 2
 )
 
 type sample struct {
@@ -192,7 +196,7 @@ func (t *Tracker) ButtonsDown() int {
 // Speed returns the pointer speed in pixels per second over the speed
 // window, or zero when the pointer is still.
 func (t *Tracker) Speed(now time.Time) float64 {
-	if len(t.samples) < 2 {
+	if len(t.samples) < minSpeedSamples {
 		return 0
 	}
 
