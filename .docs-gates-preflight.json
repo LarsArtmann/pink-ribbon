@@ -1,0 +1,7 @@
+{
+  "recorded": "2026-12-19T22:06:42Z",
+  "lines": [
+    "| Decide docs-gates enforce flags (`.docs-gates.json`) vs the documented warn mode | TODO | 15min | decision-gated (report docs/status/2026-12-19_21-42_todo-list-execution-and-verification.md item 3): the gate ran warn-only (`agents_enforce=false`) on 2026-12-19, so rot passes green today |",
+    "| Re-measure the hole-probe `entered` (12-36 ms) and `exited` (~21 ms) latencies and re-stamp AGENTS.md | TODO | 20min | owner-gated (report 21-42_todo-list-execution-and-verification.md item 4): needs the overlay running on the desktop; the 2026-12-15 numbers are measured once (AGENTS.md design facts) |"
+  ]
+}
