@@ -1,14 +1,22 @@
 # Changelog
 
-## 0.1.0 (2026-12-15)
+## Unreleased
 
-First release.
+- The documentation was audited against the code (docs-gates plus a read of
+  every file): `FEATURES.md`, `ROADMAP.md` and `docs/DOMAIN_LANGUAGE.md` were
+  added, the README gained an installation section and the `nix/` and `tools/`
+  rows in its layout table, and resolved rows (the CI workflow that exists,
+  the four-runs mystery the MemoryMax raise explained) left the TODO list.
+- The NixOS module's default package carries the flake's version again
+  (0.1.2 instead of 0.1.0).
 
 ## 0.1.2 (2026-12-16)
 
 - The user unit's `MemoryMax` is 512M instead of 256M: the overlay with its
   tracker child and Qt caches measured 255 to 268 MB, so 256M was a ceiling it
-  already touched (2026-12-16, live).
+  already touched (2026-12-16, live). This also explains the four runs of
+  2026-12-15 between 17:12 and 17:40 that logged state 1 but showed no bow:
+  every run after the raise renders.
 
 ## 0.1.1 (2026-12-16)
 
@@ -23,6 +31,10 @@ First release.
 - `encoding/json/v2` (Go 1.27), a curated `.golangci.yml`, a CI workflow that
   runs the flake checks and the race tests, a `.buildflow.yml`, and an
   installation-free README that documents the niri screencast rule.
+
+## 0.1.0 (2026-12-15)
+
+First release.
 
 - Quickshell overlay that draws a fluffy pink bow beside the pointer on every
   screen, on the overlay layer, click-through everywhere.
