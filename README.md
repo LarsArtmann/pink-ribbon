@@ -102,11 +102,17 @@ layer-rule {
 
 ## Known limits
 
-- Rotated outputs are untested: the tracker assumes window-local and
-  compositor coordinates are the same axes.
-- Only the `flat` pointer acceleration profile is mirrored. With another
-  profile the estimate is still corrected by the hole probe within a few
-  milliseconds, but it may lag during the fastest motion.
+- Rotated outputs are verified (2026-12-19, transform 90 measured live): the
+  layout rectangles the overlay reports equal niri's logical rectangles in
+  both orientations, and niri adds pointer deltas raw, which is exactly what
+  the tracker integrates. See FEATURES.md and AGENTS.md design facts.
+- The tracker integrates unaccelerated pointer deltas; your compositor
+  applies its acceleration profile to what it actually draws. With niri's
+  default `flat` profile at speed 0 the two coincide. With another profile
+  the estimate is still corrected by the hole probe within a few
+  milliseconds, but it may lag during the fastest motion. Reading the
+  profile was decided against (AGENTS.md "Deliberate non-fixes"); FEATURES.md
+  carries the row.
 - A click can reach the overlay only in the few milliseconds between the
   pointer entering its region and the overlay releasing it. The overlay logs
   such a click as a warning.
