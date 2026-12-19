@@ -54,8 +54,8 @@ static struct libinput *pink_open(const char *seat, int *err) {
 
 // pink_wait blocks until libinput has work or the wake fd is written. It
 // returns 1 when libinput_dispatch must be called, 0 when woken, and -1 on
-// a poll error.
-static int pink_wait(struct libinput *li, int wake_fd) {
+// a poll error, with the poll errno in *out_errno.
+static int pink_wait(struct libinput *li, int wake_fd, int *out_errno) {
 	for (;;) {
 		struct pollfd fds[2];
 		fds[0].fd = libinput_get_fd(li);
@@ -69,6 +69,7 @@ static int pink_wait(struct libinput *li, int wake_fd) {
 			if (errno == EINTR) {
 				continue;
 			}
+			*out_errno = errno;
 			return -1;
 		}
 		if (fds[1].revents) {
@@ -178,7 +179,8 @@ func (s *Seat) Run(ctx context.Context, fn func(Event)) error {
 	defer close(done)
 
 	for {
-		switch r := C.pink_wait(s.li, C.int(s.wakeR.Fd())); r {
+		var pollErr C.int
+	switch r := C.pink_wait(s.li, C.int(s.wakeR.Fd()), &pollErr); r {
 		case 0:
 			drain(s.wakeR)
 			s.mu.Lock()
@@ -193,7 +195,7 @@ func (s *Seat) Run(ctx context.Context, fn func(Event)) error {
 			default:
 			}
 		case -1:
-			return fmt.Errorf("libinput: poll failed: %w", cErrno(C.errno))
+			return fmt.Errorf("libinput: poll failed: %w", cErrno(pollErr))
 		}
 		if err := s.dispatch(); err != nil {
 			return err
