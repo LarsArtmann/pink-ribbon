@@ -16,6 +16,7 @@ import (
 var (
 	errOverlayGone  = errors.New("the overlay's pipe is gone")
 	errOverlayInput = errors.New("the overlay's input is broken")
+	errCloseSeat    = errors.New("device busy")
 )
 
 func TestParseOptionsDefaults(t *testing.T) {
@@ -99,7 +100,7 @@ func TestNoteCloseReportsOnlyFailures(t *testing.T) {
 	t.Parallel()
 
 	var stderr bytes.Buffer
-	noteClose(errors.New("device busy"), &stderr)
+	noteClose(errCloseSeat, &stderr)
 
 	got := stderr.String()
 	if !strings.Contains(got, "closing the seat") || !strings.Contains(got, "device busy") {
@@ -220,6 +221,7 @@ func TestReadLinesReportsReadErrors(t *testing.T) {
 
 	lines := make(chan []byte, lineBuffer)
 	failures := make(chan error, 1)
+
 	go readLines(ctx, cancel, failingReader{}, lines, failures)
 
 	select {
@@ -240,6 +242,7 @@ func TestReadLinesCancelsWhenTheOverlayLeaves(t *testing.T) {
 
 	lines := make(chan []byte, lineBuffer)
 	failures := make(chan error, 1)
+
 	go readLines(ctx, cancel, &bytes.Buffer{}, lines, failures)
 
 	select {

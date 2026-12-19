@@ -241,11 +241,14 @@ func serve(
 	emitEvery time.Duration,
 ) error {
 	lines := make(chan []byte, lineBuffer)
+
 	go readLines(ctx, cancel, stdin, lines, failures)
 
-	out := overlayOut{w: bufio.NewWriterSize(stdout, writeBuffer), cancel: cancel}
-
-	var emit <-chan time.Time
+	loop := &reportLoop{
+		tracker:   tracker,
+		out:       overlayOut{w: bufio.NewWriterSize(stdout, writeBuffer), cancel: cancel},
+		emitEvery: emitEvery,
+	}
 
 	clock := time.NewTicker(clockTick)
 	defer clock.Stop()
@@ -265,21 +268,36 @@ func serve(
 
 			if applyLine(tracker, line, logger, time.Now()) {
 				line, _ := tracker.Sync(time.Now(), true)
-				out.write(line)
+				loop.out.write(line)
 
 				continue
 			}
-		case <-emit:
-			emit = nil
+		case <-loop.emit:
+			loop.emit = nil
 		case <-clock.C:
 		}
 
-		line, pending := tracker.Sync(time.Now(), false)
-		if line != "" {
-			out.write(line)
-		} else if pending && emit == nil {
-			emit = time.After(emitEvery)
-		}
+		loop.sync(time.Now())
+	}
+}
+
+// reportLoop folds the report writing and the emit timer into one place: a
+// changed report goes out at once with force and no sooner than the emit
+// interval otherwise, and a held-back report arms the timer.
+type reportLoop struct {
+	tracker   *app.App
+	out       overlayOut
+	emitEvery time.Duration
+	emit      <-chan time.Time
+}
+
+// sync writes the report that is due at now, if any.
+func (l *reportLoop) sync(now time.Time) {
+	line, pending := l.tracker.Sync(now, false)
+	if line != "" {
+		l.out.write(line)
+	} else if pending && l.emit == nil {
+		l.emit = time.After(l.emitEvery)
 	}
 }
 
@@ -295,7 +313,13 @@ func applyLine(tracker *app.App, line []byte, logger *log.Logger, now time.Time)
 
 // readLines copies stdin into lines until it closes, then cancels: the
 // overlay is gone, and so is this job. A read error is reported as a failure.
-func readLines(ctx context.Context, cancel context.CancelFunc, stdin io.Reader, lines chan<- []byte, failures chan<- error) {
+func readLines(
+	ctx context.Context,
+	cancel context.CancelFunc,
+	stdin io.Reader,
+	lines chan<- []byte,
+	failures chan<- error,
+) {
 	scanner := bufio.NewScanner(stdin)
 	scanner.Buffer(make([]byte, 0, scanStart), scanLimit)
 
