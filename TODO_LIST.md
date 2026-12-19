@@ -5,11 +5,11 @@
 
 ## Open
 
-| Task                                                                          | Status | Effort | Evidence                                                                                                                                                                              |
-| ----------------------------------------------------------------------------- | ------ | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Task                                                                          | Status | Effort | Evidence                                                                                                                                                                                                                                                                                                |
+| ----------------------------------------------------------------------------- | ------ | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Push master and tag v0.1.3; decide the v0.1.1 tag policy (backfill vs gap)    | TODO   | 15min  | owner-gated: the tree is release-ready (version 0.1.3 in `flake.nix` + `module.nix`, `CHANGELOG.md` has the 0.1.3 section, `nix flake check -L` green); only v0.1.0 and v0.1.2 are tagged, and master is a broken mid-session state (the GitHub flake build fails at `main_test.go:145`, fixed locally) |
-| Test on a second physical monitor                                             | TODO   | 30min  | hardware-gated (plan Q3 default applied): only DP-1 exists; the rotated half was verified live on 2026-12-19 (AGENTS.md design facts)                                                   |
-| Watch the CI run on the next push (vet, govulncheck, docs-gates, weekly cron) | TODO   | 10min  | the new steps in `.github/workflows/check.yml` were exercised locally (flake check green, vet clean, docs-gates green) but no push has run them yet                                    |
+| Test on a second physical monitor                                             | TODO   | 30min  | hardware-gated (plan Q3 default applied): only DP-1 exists; the rotated half was verified live on 2026-12-19 (AGENTS.md design facts)                                                                                                                                                                   |
+| Watch the CI run on the next push (vet, govulncheck, docs-gates, weekly cron) | TODO   | 10min  | the new steps in `.github/workflows/check.yml` were exercised locally (flake check green, vet clean, docs-gates green) but no push has run them yet                                                                                                                                                     |
 
 ## Done
 
