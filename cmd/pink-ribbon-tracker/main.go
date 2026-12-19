@@ -104,7 +104,12 @@ func parseOptions(stderr io.Writer, args []string) (options, error) {
 
 	parsed := options{}
 	flags.StringVar(&parsed.seat, "seat", defaultSeat, "udev seat whose pointer devices are read")
-	flags.Float64Var(&parsed.fast, "fast", policy.DefaultFastPxPerSecond, "pointer speed in pixels per second from which motion counts as fast")
+	flags.Float64Var(
+		&parsed.fast,
+		"fast",
+		policy.DefaultFastPxPerSecond,
+		"pointer speed in pixels per second from which motion counts as fast",
+	)
 	flags.DurationVar(
 		&parsed.hold,
 		"hold",
@@ -192,10 +197,31 @@ func run(stdin io.Reader, stdout, stderr io.Writer, args []string) error {
 		})
 	}()
 
-	out := bufio.NewWriterSize(stdout, writeBuffer)
-	defer func() { noteFlush(out.Flush(), stderr) }()
+	return serve(ctx, cancel, tracker, stdin, stdout, logger, events, failures, parsed.emitEvery)
+}
 
-	return serve(ctx, cancel, tracker, stdin, out, logger, events, failures, parsed.emitEvery)
+// overlayOut writes report lines to the overlay's buffered stdout and ends
+// the job when the overlay's pipe fails, so a dead overlay cannot spin the
+// loop on a permanent write error.
+type overlayOut struct {
+	w      *bufio.Writer
+	cancel context.CancelFunc
+}
+
+func (o overlayOut) write(line string) {
+	if line == "" {
+		return
+	}
+
+	if _, err := o.w.WriteString(line + "\n"); err != nil {
+		o.cancel()
+
+		return
+	}
+
+	if err := o.w.Flush(); err != nil {
+		o.cancel()
+	}
 }
 
 // serve runs the tracker loop: it reads overlay lines from stdin, applies
@@ -208,7 +234,7 @@ func serve(
 	cancel context.CancelFunc,
 	tracker *app.App,
 	stdin io.Reader,
-	out *bufio.Writer,
+	stdout io.Writer,
 	logger *log.Logger,
 	events <-chan libinput.Event,
 	failures chan error,
@@ -217,23 +243,9 @@ func serve(
 	lines := make(chan []byte, lineBuffer)
 	go readLines(ctx, cancel, stdin, lines, failures)
 
+	out := overlayOut{w: bufio.NewWriterSize(stdout, writeBuffer), cancel: cancel}
+
 	var emit <-chan time.Time
-
-	write := func(line string) {
-		if line == "" {
-			return
-		}
-
-		if _, err := out.WriteString(line + "\n"); err != nil {
-			cancel()
-
-			return
-		}
-
-		if err := out.Flush(); err != nil {
-			cancel()
-		}
-	}
 
 	clock := time.NewTicker(clockTick)
 	defer clock.Stop()
@@ -251,14 +263,9 @@ func serve(
 				return nil
 			}
 
-			fixed, err := tracker.Line(line, time.Now())
-			if err != nil {
-				logger.Print(err)
-			}
-
-			if fixed {
+			if applyLine(tracker, line, logger, time.Now()) {
 				line, _ := tracker.Sync(time.Now(), true)
-				write(line)
+				out.write(line)
 
 				continue
 			}
@@ -269,11 +276,21 @@ func serve(
 
 		line, pending := tracker.Sync(time.Now(), false)
 		if line != "" {
-			write(line)
+			out.write(line)
 		} else if pending && emit == nil {
 			emit = time.After(emitEvery)
 		}
 	}
+}
+
+// applyLine applies one overlay line and reports whether it carried a fix.
+func applyLine(tracker *app.App, line []byte, logger *log.Logger, now time.Time) bool {
+	fixed, err := tracker.Line(line, now)
+	if err != nil {
+		logger.Print(err)
+	}
+
+	return fixed
 }
 
 // readLines copies stdin into lines until it closes, then cancels: the
@@ -295,6 +312,7 @@ func readLines(ctx context.Context, cancel context.CancelFunc, stdin io.Reader, 
 
 		return
 	}
+
 	cancel()
 }
 
@@ -302,7 +320,7 @@ func readLines(ctx context.Context, cancel context.CancelFunc, stdin io.Reader, 
 // the process is on its way out, but losing the diagnostics would hide it.
 func noteClose(err error, stderr io.Writer) {
 	if err != nil {
-		fmt.Fprintf(stderr, "pink-ribbon: closing the seat: %v\n", err)
+		_, _ = fmt.Fprintf(stderr, "pink-ribbon: closing the seat: %v\n", err)
 	}
 }
 
@@ -310,6 +328,6 @@ func noteClose(err error, stderr io.Writer) {
 // position lines did not reach the overlay.
 func noteFlush(err error, stderr io.Writer) {
 	if err != nil {
-		fmt.Fprintf(stderr, "pink-ribbon: flushing the output: %v\n", err)
+		_, _ = fmt.Fprintf(stderr, "pink-ribbon: flushing the output: %v\n", err)
 	}
 }
