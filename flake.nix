@@ -209,7 +209,6 @@
           {
             nativeBuildInputs = [docs-gates.packages.${system}.default];
             src = lib.cleanSource ./.;
-            passthru.absorb = "checked in a writable tree: the freshness rules read mtimes";
           }
           ''
             set -e
