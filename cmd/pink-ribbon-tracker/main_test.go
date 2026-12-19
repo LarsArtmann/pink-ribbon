@@ -222,8 +222,10 @@ func TestServeEmitsTheHeldBackReport(t *testing.T) {
 		)
 	}()
 
-	if _, err := pw.Write([]byte(`{"type":"outputs","outputs":[{"name":"DP-1","x":0,"y":0,"width":3072,"height":1728}]}` + "\n" +
-		`{"type":"fix","x":10,"y":20}` + "\n")); err != nil {
+	if _, err := pw.Write(
+		[]byte(`{"type":"outputs","outputs":[{"name":"DP-1","x":0,"y":0,"width":3072,"height":1728}]}` + "\n" +
+			`{"type":"fix","x":10,"y":20}` + "\n"),
+	); err != nil {
 		t.Fatalf("write the overlay lines: %v", err)
 	}
 
@@ -234,6 +236,7 @@ func TestServeEmitsTheHeldBackReport(t *testing.T) {
 	waitFor(t, stdout, `"x":40`, "the held-back report after the emit timer")
 
 	cancel()
+
 	_ = pw.Close()
 
 	select {
