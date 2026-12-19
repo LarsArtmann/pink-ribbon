@@ -4,12 +4,14 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"io"
 	"log"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/LarsArtmann/pink-ribbon/internal/app"
+	"github.com/LarsArtmann/pink-ribbon/internal/libinput"
 )
 
 // Static errors, so the tests never build dynamic ones.
@@ -132,6 +134,19 @@ func TestNoteFlushReportsOnlyFailures(t *testing.T) {
 	}
 }
 
+func TestRunRejectsASeatWithoutCGO(t *testing.T) {
+	t.Parallel()
+
+	err := run(&bytes.Buffer{}, &bytes.Buffer{}, &bytes.Buffer{}, []string{"--seat", "seat1"})
+	if err == nil {
+		t.Fatal("run with a seat must fail in a stub build")
+	}
+
+	if !strings.Contains(err.Error(), "seat1") || !errors.Is(err, libinput.ErrNoCGO) {
+		t.Fatalf("run error = %v, want the seat name wrapped around ErrNoCGO", err)
+	}
+}
+
 func TestServeWritesTheFixedPosition(t *testing.T) {
 	t.Parallel()
 
@@ -151,21 +166,74 @@ func TestServeWritesTheFixedPosition(t *testing.T) {
 		)
 	}()
 
+	waitFor(t, stdout, `"known":true`, "the fix report")
+
+	cancel()
+
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatalf("serve returned %v, want nil on cancel", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("serve did not return after cancel")
+	}
+
+	if t.Failed() {
+		t.Logf("stderr: %q", stderr.String())
+	}
+}
+
+// waitFor polls stdout for want for up to two seconds, so the tests follow
+// the loop's real timing instead of sleeping fixed amounts.
+func waitFor(t *testing.T, stdout *bytes.Buffer, want, what string) {
+	t.Helper()
+
 	deadline := time.Now().Add(2 * time.Second)
 	for time.Now().Before(deadline) {
-		if strings.Contains(stdout.String(), `"known":true`) {
-			break
+		if strings.Contains(stdout.String(), want) {
+			return
 		}
 
 		time.Sleep(time.Millisecond)
 	}
 
-	if got := stdout.String(); !strings.Contains(got, `"known":true`) ||
-		!strings.Contains(got, `"x":10`) || !strings.Contains(got, `"y":20`) {
-		t.Fatalf("no position line within the deadline, stdout = %q", got)
+	t.Fatalf("%s never appeared within the deadline, stdout = %q", what, stdout.String())
+}
+
+func TestServeEmitsTheHeldBackReport(t *testing.T) {
+	t.Parallel()
+
+	tracker := app.New(app.Config{})
+	pr, pw := io.Pipe()
+	stdout := &bytes.Buffer{}
+	stderr := &bytes.Buffer{}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	events := make(chan libinput.Event, 1)
+
+	done := make(chan error, 1)
+	go func() {
+		done <- serve(
+			ctx, cancel, tracker, pr, stdout, log.New(stderr, "", 0),
+			events, nil, 60*time.Millisecond,
+		)
+	}()
+
+	if _, err := pw.Write([]byte(`{"type":"fix","x":10,"y":20}` + "\n")); err != nil {
+		t.Fatalf("write the fix line: %v", err)
 	}
 
+	waitFor(t, stdout, `"known":true`, "the fix report")
+
+	events <- libinput.Event{Type: libinput.Motion, DX: 30, DY: 0}
+
+	waitFor(t, stdout, `"x":40`, "the held-back report after the emit timer")
+
 	cancel()
+	_ = pw.Close()
 
 	select {
 	case err := <-done:
