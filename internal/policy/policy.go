@@ -4,10 +4,39 @@
 package policy
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"strings"
 	"time"
+)
+
+// Parse errors, wrapped into the dynamic errors the parse functions return.
+var (
+	errWindowFormat = errors.New("want HH:MM-HH:MM")
+	errClockFormat  = errors.New("is not HH:MM")
+	errClockDigits  = errors.New("is not zero padded digits")
+	errClockHour    = errors.New("has an hour after 23")
+	errClockMinute  = errors.New("has a minute after 59")
+)
+
+const (
+	// minutesPerHour is the conversion between clock hands and minutes since
+	// midnight.
+	minutesPerHour = 60
+
+	// windowSides is how many HH:MM sides a window has.
+	windowSides = 2
+
+	// clockColon is the index of the colon inside HH:MM.
+	clockColon = 2
+
+	// digitBase is the place value of the second clock digit.
+	digitBase = 10
+
+	// The largest legal clock hands.
+	maxHour   = 23
+	maxMinute = 59
 )
 
 // State is what the pointer decoration should do right now.
@@ -28,7 +57,13 @@ type Window struct{ Start, End int }
 
 // String prints the window as "HH:MM-HH:MM".
 func (w Window) String() string {
-	return fmt.Sprintf("%02d:%02d-%02d:%02d", w.Start/60, w.Start%60, w.End/60, w.End%60)
+	return fmt.Sprintf(
+		"%02d:%02d-%02d:%02d",
+		w.Start/minutesPerHour,
+		w.Start%minutesPerHour,
+		w.End/minutesPerHour,
+		w.End%minutesPerHour,
+	)
 }
 
 // ParseWindow parses "HH:MM-HH:MM" (24h, zero padded, local time).
@@ -37,8 +72,8 @@ func (w Window) String() string {
 // Malformed input returns an error naming the input.
 func ParseWindow(s string) (Window, error) {
 	parts := strings.Split(s, "-")
-	if len(parts) != 2 {
-		return Window{}, fmt.Errorf("policy: invalid window %q: want HH:MM-HH:MM", s)
+	if len(parts) != windowSides {
+		return Window{}, fmt.Errorf("policy: invalid window %q: %w", s, errWindowFormat)
 	}
 
 	start, err := parseClock(parts[0])
@@ -55,40 +90,40 @@ func ParseWindow(s string) (Window, error) {
 }
 
 // parseClock returns minutes since midnight for a zero padded "HH:MM" string.
-func parseClock(s string) (int, error) {
-	if len(s) != 5 || s[2] != ':' {
-		return 0, fmt.Errorf("clock %q is not HH:MM", s)
+func parseClock(text string) (int, error) {
+	if len(text) != 5 || text[clockColon] != ':' {
+		return 0, fmt.Errorf("clock %q: %w", text, errClockFormat)
 	}
 
-	for i := range len(s) {
-		if i == 2 {
+	for i := range len(text) {
+		if i == clockColon {
 			continue
 		}
 
-		if s[i] < '0' || s[i] > '9' {
-			return 0, fmt.Errorf("clock %q is not zero padded digits", s)
+		if text[i] < '0' || text[i] > '9' {
+			return 0, fmt.Errorf("clock %q: %w", text, errClockDigits)
 		}
 	}
 
-	hour := int(s[0]-'0')*10 + int(s[1]-'0')
+	hour := int(text[0]-'0')*digitBase + int(text[1]-'0')
 
-	minute := int(s[3]-'0')*10 + int(s[4]-'0')
-	if hour > 23 {
-		return 0, fmt.Errorf("clock %q has an hour after 23", s)
+	minute := int(text[3]-'0')*digitBase + int(text[4]-'0')
+	if hour > maxHour {
+		return 0, fmt.Errorf("clock %q: %w", text, errClockHour)
 	}
 
-	if minute > 59 {
-		return 0, fmt.Errorf("clock %q has a minute after 59", s)
+	if minute > maxMinute {
+		return 0, fmt.Errorf("clock %q: %w", text, errClockMinute)
 	}
 
-	return hour*60 + minute, nil
+	return hour*minutesPerHour + minute, nil
 }
 
 // Contains reports whether now falls in the window, using the minute of day
 // in the location of now. Minutes keep the window half open: "19:00-21:00"
 // contains 19:00:00.000 and 20:59:59.999 but not 21:00.
 func (w Window) Contains(now time.Time) bool {
-	minute := now.Hour()*60 + now.Minute()
+	minute := now.Hour()*minutesPerHour + now.Minute()
 
 	switch {
 	case w.Start == w.End:
@@ -110,9 +145,23 @@ type Config struct {
 }
 
 const (
-	defaultFastPxPerSecond = 1400.0
-	defaultHold            = 600 * time.Millisecond
-	defaultCalm            = 400 * time.Millisecond
+	// DefaultFastPxPerSecond is the pointer speed that counts as fast when
+	// the config does not say.
+	DefaultFastPxPerSecond = 1400.0
+	// DefaultHold is how long the ribbon stays after the last fast sample
+	// when the config does not say.
+	DefaultHold = 600 * time.Millisecond
+	// DefaultCalm is how long the fast animation runs after the last fast
+	// sample when the config does not say.
+	DefaultCalm = 400 * time.Millisecond
+)
+
+// The owner's clock windows, in minutes since midnight.
+const (
+	defaultEveningStart = 19 * minutesPerHour
+	defaultEveningEnd   = 21 * minutesPerHour
+	defaultNightStart   = 1 * minutesPerHour
+	defaultNightEnd     = 3 * minutesPerHour
 )
 
 // Tracker folds speed samples and clock windows into a State.
@@ -129,15 +178,15 @@ type Tracker struct {
 // comparison with NaN is false.
 func New(cfg Config) *Tracker {
 	if !(cfg.FastPxPerSecond > 0) {
-		cfg.FastPxPerSecond = defaultFastPxPerSecond
+		cfg.FastPxPerSecond = DefaultFastPxPerSecond
 	}
 
 	if cfg.Hold <= 0 {
-		cfg.Hold = defaultHold
+		cfg.Hold = DefaultHold
 	}
 
 	if cfg.Calm <= 0 {
-		cfg.Calm = defaultCalm
+		cfg.Calm = DefaultCalm
 	}
 
 	cfg.Windows = append([]Window(nil), cfg.Windows...)
@@ -205,7 +254,7 @@ func (t *Tracker) Observe(speed float64, now time.Time) State {
 // 03:00 local time.
 func DefaultWindows() []Window {
 	return []Window{
-		{Start: 19 * 60, End: 21 * 60},
-		{Start: 1 * 60, End: 3 * 60},
+		{Start: defaultEveningStart, End: defaultEveningEnd},
+		{Start: defaultNightStart, End: defaultNightEnd},
 	}
 }
