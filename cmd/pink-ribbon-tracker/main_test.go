@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"errors"
@@ -132,39 +133,52 @@ func (failingReader) Read([]byte) (int, error) {
 	return 0, errOverlayInput
 }
 
-func TestNoteCloseReportsOnlyFailures(t *testing.T) {
+func TestNoteReportsOnlyFailures(t *testing.T) {
 	t.Parallel()
 
 	var stderr bytes.Buffer
-	noteClose(errCloseSeat, &stderr)
+	note("closing the seat", errCloseSeat, &stderr)
 
 	got := stderr.String()
 	if !strings.Contains(got, "closing the seat") || !strings.Contains(got, "device busy") {
-		t.Fatalf("noteClose wrote %q, want the seat note and the cause", got)
+		t.Fatalf("note wrote %q, want the step and the cause", got)
 	}
 
-	noteClose(nil, &stderr)
+	note("flushing the output", nil, &stderr)
+	note("writing to the overlay", errOverlayGone, &stderr)
 
-	if lines := strings.Count(stderr.String(), "\n"); lines != 1 {
-		t.Fatalf("a successful close added a note: %d line(s)", lines)
+	got = stderr.String()
+	if !strings.Contains(got, "writing to the overlay") || !strings.Contains(got, "the overlay's pipe is gone") {
+		t.Fatalf("note wrote %q, want the step and the cause", got)
+	}
+
+	if lines := strings.Count(got, "\n"); lines != 2 {
+		t.Fatalf("two failures over three notes: %d line(s)", lines)
 	}
 }
 
-func TestNoteFlushReportsOnlyFailures(t *testing.T) {
+func TestOverlayOutNotesOnceAndCancels(t *testing.T) {
 	t.Parallel()
 
-	var stderr bytes.Buffer
-	noteFlush(errOverlayGone, &stderr)
+	cancelled := false
+	notes := 0
 
-	got := stderr.String()
-	if !strings.Contains(got, "flushing the output") || !strings.Contains(got, "the overlay's pipe is gone") {
-		t.Fatalf("noteFlush wrote %q, want the flush note and the cause", got)
+	out := &overlayOut{
+		w:      bufio.NewWriterSize(failingWriter{}, writeBuffer),
+		cancel: func() { cancelled = true },
+		note:   func(err error) { notes++ },
 	}
 
-	noteFlush(nil, &stderr)
+	out.write(`{"type":"pos"}`)
+	out.write(`{"type":"pos"}`)
+	out.flush()
 
-	if lines := strings.Count(stderr.String(), "\n"); lines != 1 {
-		t.Fatalf("a successful flush added a note: %d line(s)", lines)
+	if !cancelled {
+		t.Fatal("a failing output did not cancel the job")
+	}
+
+	if notes != 1 {
+		t.Fatalf("a failing output was noted %d times, want one note", notes)
 	}
 }
 
@@ -183,6 +197,7 @@ func TestServeWritesTheFixedPosition(t *testing.T) {
 	go func() {
 		done <- serve(
 			ctx, cancel, tracker, stdin, stdout, log.New(stderr, "", 0),
+			func(err error) { note("writing to the overlay", err, stderr) },
 			nil, nil, app.DefaultEmitEvery,
 		)
 	}()
@@ -239,6 +254,7 @@ func TestServeEmitsTheHeldBackReport(t *testing.T) {
 	go func() {
 		done <- serve(
 			ctx, cancel, tracker, pr, stdout, log.New(stderr, "", 0),
+			func(err error) { note("writing to the overlay", err, stderr) },
 			events, nil, 60*time.Millisecond,
 		)
 	}()
@@ -288,6 +304,7 @@ func TestServeStopsWhenTheOutputFails(t *testing.T) {
 	go func() {
 		done <- serve(
 			ctx, cancel, tracker, stdin, failingWriter{}, log.New(stderr, "", 0),
+			func(err error) { note("writing to the overlay", err, stderr) },
 			nil, nil, app.DefaultEmitEvery,
 		)
 	}()
@@ -301,8 +318,10 @@ func TestServeStopsWhenTheOutputFails(t *testing.T) {
 		t.Fatal("serve kept running after the output failed")
 	}
 
-	if stderr.Len() != 0 {
-		t.Fatalf("serve itself wrote to stderr: %q", stderr.String())
+	if got := stderr.String(); strings.Count(got, "\n") != 1 ||
+		!strings.Contains(got, "writing to the overlay") ||
+		!strings.Contains(got, "the overlay's pipe is gone") {
+		t.Fatalf("a failing output wrote %q, want exactly one note with the cause", got)
 	}
 }
 
