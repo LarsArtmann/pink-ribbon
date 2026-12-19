@@ -9,6 +9,9 @@ updates:
       actions:
         patterns:
           - "*"
+  # Kept as a guardrail: go.mod has zero dependencies today (STACK.md,
+  # standard library only), so Dependabot opens nothing; the entry lights up
+  # the day the first dependency lands, which is exactly when it is wanted.
   - package-ecosystem: gomod
     directory: /
     schedule:
