@@ -2,6 +2,7 @@
 
 // Stub-build tests: the real libinput Open succeeds for a seat that does
 // not exist, so the seat-refusal path only exists in the stub.
+
 package main
 
 import (
