@@ -200,9 +200,8 @@ func run(stdin io.Reader, stdout, stderr io.Writer, args []string) error {
 	return serve(ctx, cancel, tracker, stdin, stdout, logger, events, failures, parsed.emitEvery)
 }
 
-// overlayOut writes report lines to the overlay's buffered stdout and ends
-// the job when the overlay's pipe fails, so a dead overlay cannot spin the
-// loop on a permanent write error.
+// overlayOut writes report lines to the overlay's buffered stdout and
+// cancels the job when the overlay's pipe fails.
 type overlayOut struct {
 	w      *bufio.Writer
 	cancel context.CancelFunc
@@ -227,8 +226,7 @@ func (o overlayOut) write(line string) {
 // serve runs the tracker loop: it reads overlay lines from stdin, applies
 // pointer events from events, and writes every changed report to out. It
 // returns when ctx ends, a source fails, or stdin closes; cancel stops the
-// seat's event pump when a write fails, and failures carries errors from the
-// seat and from the overlay input.
+// seat's event pump when a write fails.
 func serve(
 	ctx context.Context,
 	cancel context.CancelFunc,
@@ -286,9 +284,9 @@ func serve(
 	}
 }
 
-// reportLoop folds the report writing and the emit timer into one place: a
-// changed report goes out at once with force and no sooner than the emit
-// interval otherwise, and a held-back report arms the timer.
+// reportLoop folds report writing and the emit timer: a changed report goes
+// out at once when forced, else at the emit interval, and a held-back
+// report arms the timer.
 type reportLoop struct {
 	tracker   *app.App
 	out       overlayOut
