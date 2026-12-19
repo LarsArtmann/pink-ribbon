@@ -125,14 +125,14 @@ The layout of the repository:
 
 | Path                  | What it is                                                                            |
 | --------------------- | ------------------------------------------------------------------------------------- |
-| `flake.nix`           | Packages, module, checks, dev shell                                   |
-| `module.nix`          | The NixOS module                                                      |
-| `shell.nix`           | The launcher package: env plus a wrapped Quickshell                   |
-| `nix/package.nix`     | The tracker's Go package: cgo, race-tested in the sandbox             |
-| `pink-ribbon-cursor/` | The overlay QML                                                       |
+| `flake.nix`           | Packages, module, checks, dev shell                                                   |
+| `module.nix`          | The NixOS module                                                                      |
+| `shell.nix`           | The launcher package: env plus a wrapped Quickshell                                   |
+| `nix/package.nix`     | The tracker's Go package: cgo, race-tested in the sandbox                             |
+| `pink-ribbon-cursor/` | The overlay QML                                                                       |
 | `cmd/`, `internal/`   | The Go tracker: the daemon plus its estimate, libinput, policy, wire and app packages |
-| `artwork/`            | The two styles and the selector                                       |
-| `tools/`              | QML introspection against Quickshell's `.qmltypes`, and the first mask probe |
+| `artwork/`            | The two styles and the selector                                                       |
+| `tools/`              | QML introspection against Quickshell's `.qmltypes`, and the first mask probe          |
 
 `AGENTS.md` holds the engineering notes for AI sessions, `STACK.md` the
 decision record behind the dependencies.

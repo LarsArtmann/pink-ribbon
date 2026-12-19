@@ -5,8 +5,8 @@
 
 ## Open
 
-| Task                                                                                      | Status     | Effort | Evidence                                                                                                                                           |
-| ----------------------------------------------------------------------------------------- | ---------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Task                                                                                      | Status     | Effort | Evidence                                                                                                                                            |
+| ----------------------------------------------------------------------------------------- | ---------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Support rotated outputs: map the estimate through the output transform                    | TODO       | 3h     | `internal/estimate` assumes identical axes; untested on a rotated screen                                                                            |
 | Read the pointer acceleration profile from the compositor instead of assuming `flat`      | [decision] | 2h     | niri's config carries the profile; the tracker integrates unaccelerated deltas only                                                                 |
 | Soften the fur outline of the `plush` style                                               | TODO       | 1h     | `artwork/plush/svg.nix`: the edge reads slightly rough at 2x on a light background                                                                  |

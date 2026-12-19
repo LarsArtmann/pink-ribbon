@@ -8,30 +8,30 @@ why not?
 
 ## Status legend
 
-| Status               | Meaning                                                                       |
-| -------------------- | ----------------------------------------------------------------------------- |
-| FULLY_FUNCTIONAL     | Code present and working (tests pass or it was exercised live)                 |
-| PARTIALLY_FUNCTIONAL | Ships but has known gaps, edge cases, or untested paths                        |
-| BROKEN               | Code exists but fails                                                          |
-| DISABLED             | Code exists and is correct, but execution is externally switched off           |
-| PLANNED              | No code yet; genuinely next on the build path                                  |
+| Status               | Meaning                                                              |
+| -------------------- | -------------------------------------------------------------------- |
+| FULLY_FUNCTIONAL     | Code present and working (tests pass or it was exercised live)       |
+| PARTIALLY_FUNCTIONAL | Ships but has known gaps, edge cases, or untested paths              |
+| BROKEN               | Code exists but fails                                                |
+| DISABLED             | Code exists and is correct, but execution is externally switched off |
+| PLANNED              | No code yet; genuinely next on the build path                        |
 
-| Feature                                                    | Status               | Evidence                                                                                  |
-| ---------------------------------------------------------- | -------------------- | ----------------------------------------------------------------------------------------- |
-| Overlay draws the bow beside the pointer on every screen   | FULLY_FUNCTIONAL     | `pink-ribbon-cursor/shell.qml:175-297`; live on niri 2026-12-15 (AGENTS.md design facts)   |
-| Tracker: dead-reckoned pointer position from libinput deltas | FULLY_FUNCTIONAL   | `internal/estimate/estimate.go:139`; `cmd/pink-ribbon-tracker/main.go:146-156`             |
-| Hole probe: click-through everywhere, exact position on drift or warp | FULLY_FUNCTIONAL | `pink-ribbon-cursor/shell.qml:205-249`; `internal/wire/wire.go:8-18`; entered in 12-36 ms live |
-| Ribbon shows during clock windows (midnight-crossing safe)  | FULLY_FUNCTIONAL    | `internal/policy/policy.go:206-211`; `internal/policy/windows_test.go`                     |
-| Fast-motion flutter with hold and calm decay               | FULLY_FUNCTIONAL     | `internal/policy/policy.go:164-202`; `internal/app/app_test.go:125-153`                    |
-| NixOS module `services.pink-ribbon-cursor`, hardened user unit | FULLY_FUNCTIONAL | `module.nix:100-153`; `flake.nix:163-187` (module-unit check)                              |
-| Two artwork styles, 12-frame animation, generated in Nix   | FULLY_FUNCTIONAL     | `artwork/satin/svg.nix`, `artwork/plush/svg.nix`; `flake.nix:137-161` (12 frames of 320x272) |
-| Run without NixOS (`nix run`, `nix profile install`)       | FULLY_FUNCTIONAL     | `README.md` "Run it without NixOS"; `flake.nix:13-16` (x86_64-linux, aarch64-linux)        |
-| CI: flake checks and race tests on every push              | FULLY_FUNCTIONAL     | `.github/workflows/check.yml`; Dependabot weekly (`.github/dependabot.yml`)                |
-| Click-through guarantee                                    | PARTIALLY_FUNCTIONAL | a click can reach the overlay in the few-ms probe window; it is logged as a warning (`pink-ribbon-cursor/shell.qml:246-248`, README "Known limits") |
-| Multi-screen layouts                                       | PARTIALLY_FUNCTIONAL | one panel per screen ships (`pink-ribbon-cursor/shell.qml:175-183`); only DP-1 at 3072x1728 was exercised (TODO_LIST.md) |
-| Pointer acceleration profiles other than `flat`            | PARTIALLY_FUNCTIONAL | only the `flat` profile is mirrored (`internal/libinput/libinput.go:240-241`); other profiles still converge through probe fixes (README "Known limits") |
-| Rotated outputs                                            | PLANNED              | no transform mapping exists: `internal/estimate` assumes identical axes (TODO_LIST.md row) |
-| Absolute pointer devices (tablets) as a position source    | PLANNED              | an absolute event makes the position unknown until the next fix, by design (`internal/app/app.go:87-93`) |
+| Feature                                                               | Status               | Evidence                                                                                                                                                 |
+| --------------------------------------------------------------------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Overlay draws the bow beside the pointer on every screen              | FULLY_FUNCTIONAL     | `pink-ribbon-cursor/shell.qml:175-297`; live on niri 2026-12-15 (AGENTS.md design facts)                                                                 |
+| Tracker: dead-reckoned pointer position from libinput deltas          | FULLY_FUNCTIONAL     | `internal/estimate/estimate.go:139`; `cmd/pink-ribbon-tracker/main.go:146-156`                                                                           |
+| Hole probe: click-through everywhere, exact position on drift or warp | FULLY_FUNCTIONAL     | `pink-ribbon-cursor/shell.qml:205-249`; `internal/wire/wire.go:8-18`; entered in 12-36 ms live                                                           |
+| Ribbon shows during clock windows (midnight-crossing safe)            | FULLY_FUNCTIONAL     | `internal/policy/policy.go:206-211`; `internal/policy/windows_test.go`                                                                                   |
+| Fast-motion flutter with hold and calm decay                          | FULLY_FUNCTIONAL     | `internal/policy/policy.go:164-202`; `internal/app/app_test.go:125-153`                                                                                  |
+| NixOS module `services.pink-ribbon-cursor`, hardened user unit        | FULLY_FUNCTIONAL     | `module.nix:100-153`; `flake.nix:163-187` (module-unit check)                                                                                            |
+| Two artwork styles, 12-frame animation, generated in Nix              | FULLY_FUNCTIONAL     | `artwork/satin/svg.nix`, `artwork/plush/svg.nix`; `flake.nix:137-161` (12 frames of 320x272)                                                             |
+| Run without NixOS (`nix run`, `nix profile install`)                  | FULLY_FUNCTIONAL     | `README.md` "Run it without NixOS"; `flake.nix:13-16` (x86_64-linux, aarch64-linux)                                                                      |
+| CI: flake checks and race tests on every push                         | FULLY_FUNCTIONAL     | `.github/workflows/check.yml`; Dependabot weekly (`.github/dependabot.yml`)                                                                              |
+| Click-through guarantee                                               | PARTIALLY_FUNCTIONAL | a click can reach the overlay in the few-ms probe window; it is logged as a warning (`pink-ribbon-cursor/shell.qml:246-248`, README "Known limits")      |
+| Multi-screen layouts                                                  | PARTIALLY_FUNCTIONAL | one panel per screen ships (`pink-ribbon-cursor/shell.qml:175-183`); only DP-1 at 3072x1728 was exercised (TODO_LIST.md)                                 |
+| Pointer acceleration profiles other than `flat`                       | PARTIALLY_FUNCTIONAL | only the `flat` profile is mirrored (`internal/libinput/libinput.go:240-241`); other profiles still converge through probe fixes (README "Known limits") |
+| Rotated outputs                                                       | PLANNED              | no transform mapping exists: `internal/estimate` assumes identical axes (TODO_LIST.md row)                                                               |
+| Absolute pointer devices (tablets) as a position source               | PLANNED              | an absolute event makes the position unknown until the next fix, by design (`internal/app/app.go:87-93`)                                                 |
 
 ## Not tracked here
 
