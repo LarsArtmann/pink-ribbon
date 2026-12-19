@@ -1,12 +1,21 @@
 package main
 
 import (
+	"bufio"
 	"bytes"
+	"context"
+	"errors"
+	"log"
+	"strings"
 	"testing"
 	"time"
+
+	"github.com/LarsArtmann/pink-ribbon/internal/app"
 )
 
 func TestParseOptionsDefaults(t *testing.T) {
+	t.Parallel()
+
 	parsed, err := parseOptions(&bytes.Buffer{}, nil)
 	if err != nil {
 		t.Fatalf("defaults: %v", err)
@@ -27,6 +36,8 @@ func TestParseOptionsDefaults(t *testing.T) {
 }
 
 func TestParseOptionsCustom(t *testing.T) {
+	t.Parallel()
+
 	parsed, err := parseOptions(&bytes.Buffer{}, []string{
 		"--fast", "900", "--hold", "1.5s", "--calm", "250ms", "--disarm", "700",
 		"--window", "17:00-18:00", "-window", "03:30-04:00", "-v", "-seat", "seat1",
@@ -51,6 +62,8 @@ func TestParseOptionsCustom(t *testing.T) {
 }
 
 func TestParseOptionsRejectsBadInput(t *testing.T) {
+	t.Parallel()
+
 	for _, args := range [][]string{
 		{"--window", "25:00-26:00"},
 		{"--hold", "soon"},
@@ -60,5 +73,177 @@ func TestParseOptionsRejectsBadInput(t *testing.T) {
 		if _, err := parseOptions(&bytes.Buffer{}, args); err == nil {
 			t.Errorf("%v must be refused", args)
 		}
+	}
+}
+
+// failingWriter fails every write, as an overlay whose pipe has gone away.
+type failingWriter struct{}
+
+func (failingWriter) Write([]byte) (int, error) {
+	return 0, errors.New("the overlay's pipe is gone")
+}
+
+// failingReader fails every read, as a broken overlay input would.
+type failingReader struct{}
+
+func (failingReader) Read([]byte) (int, error) {
+	return 0, errors.New("the overlay's input is broken")
+}
+
+func TestNoteCloseReportsOnlyFailures(t *testing.T) {
+	t.Parallel()
+
+	var stderr bytes.Buffer
+	noteClose(errors.New("device busy"), &stderr)
+
+	got := stderr.String()
+	if !strings.Contains(got, "closing the seat") || !strings.Contains(got, "device busy") {
+		t.Fatalf("noteClose wrote %q, want the seat note and the cause", got)
+	}
+
+	noteClose(nil, &stderr)
+
+	if lines := strings.Count(stderr.String(), "\n"); lines != 1 {
+		t.Fatalf("a successful close added a note: %d line(s)", lines)
+	}
+}
+
+func TestNoteFlushReportsOnlyFailures(t *testing.T) {
+	t.Parallel()
+
+	var stderr bytes.Buffer
+	noteFlush(errors.New("the overlay's pipe is gone"), &stderr)
+
+	got := stderr.String()
+	if !strings.Contains(got, "flushing the output") || !strings.Contains(got, "the overlay's pipe is gone") {
+		t.Fatalf("noteFlush wrote %q, want the flush note and the cause", got)
+	}
+
+	noteFlush(nil, &stderr)
+
+	if lines := strings.Count(stderr.String(), "\n"); lines != 1 {
+		t.Fatalf("a successful flush added a note: %d line(s)", lines)
+	}
+}
+
+func TestServeWritesTheFixedPosition(t *testing.T) {
+	t.Parallel()
+
+	tracker := app.New(app.Config{})
+	stdin := bytes.NewBufferString(`{"type":"fix","x":10,"y":20}` + "\n")
+	stdout := &bytes.Buffer{}
+	stderr := &bytes.Buffer{}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	done := make(chan error, 1)
+	go func() {
+		out := bufio.NewWriterSize(stdout, writeBuffer)
+		done <- serve(
+			ctx, cancel, tracker, stdin, out, log.New(stderr, "", 0),
+			nil, nil, app.DefaultEmitEvery,
+		)
+	}()
+
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		if strings.Contains(stdout.String(), `"known":true`) {
+			break
+		}
+
+		time.Sleep(time.Millisecond)
+	}
+
+	if got := stdout.String(); !strings.Contains(got, `"known":true`) ||
+		!strings.Contains(got, `"x":10`) || !strings.Contains(got, `"y":20`) {
+		t.Fatalf("no position line within the deadline, stdout = %q", got)
+	}
+
+	cancel()
+
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatalf("serve returned %v, want nil on cancel", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("serve did not return after cancel")
+	}
+
+	if t.Failed() {
+		t.Logf("stderr: %q", stderr.String())
+	}
+}
+
+func TestServeStopsWhenTheOutputFails(t *testing.T) {
+	t.Parallel()
+
+	tracker := app.New(app.Config{})
+	stdin := bytes.NewBufferString(`{"type":"fix","x":1,"y":2}` + "\n")
+	stderr := &bytes.Buffer{}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	done := make(chan error, 1)
+	go func() {
+		out := bufio.NewWriterSize(failingWriter{}, writeBuffer)
+		done <- serve(
+			ctx, cancel, tracker, stdin, out, log.New(stderr, "", 0),
+			nil, nil, app.DefaultEmitEvery,
+		)
+	}()
+
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatalf("serve returned %v, want nil when the output fails", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("serve kept running after the output failed")
+	}
+
+	if stderr.Len() != 0 {
+		t.Fatalf("serve itself wrote to stderr: %q", stderr.String())
+	}
+}
+
+func TestReadLinesReportsReadErrors(t *testing.T) {
+	t.Parallel()
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	lines := make(chan []byte, lineBuffer)
+	failures := make(chan error, 1)
+	go readLines(ctx, cancel, failingReader{}, lines, failures)
+
+	select {
+	case err := <-failures:
+		if !strings.Contains(err.Error(), "overlay input") || !strings.Contains(err.Error(), "broken") {
+			t.Fatalf("failure = %v, want the overlay input note and the cause", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("a failing overlay input produced no failure")
+	}
+}
+
+func TestReadLinesCancelsWhenTheOverlayLeaves(t *testing.T) {
+	t.Parallel()
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	lines := make(chan []byte, lineBuffer)
+	failures := make(chan error, 1)
+	go readLines(ctx, cancel, &bytes.Buffer{}, lines, failures)
+
+	select {
+	case <-ctx.Done():
+	case err := <-failures:
+		t.Fatalf("a clean end of input reported %v", err)
+	case <-time.After(2 * time.Second):
+		t.Fatal("a closed overlay input did not end the job")
 	}
 }
