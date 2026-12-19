@@ -10,6 +10,7 @@ import (
 
 func TestParseWindow(t *testing.T) {
 	t.Parallel()
+
 	valid := []struct {
 		in   string
 		want Window
@@ -63,6 +64,7 @@ func TestParseWindow(t *testing.T) {
 
 func TestWindowContains(t *testing.T) {
 	t.Parallel()
+
 	cases := []struct {
 		name string
 		win  Window
@@ -96,6 +98,7 @@ func TestWindowContains(t *testing.T) {
 
 func TestDefaultWindows(t *testing.T) {
 	t.Parallel()
+
 	want := []Window{{Start: 1140, End: 1260}, {Start: 60, End: 180}}
 	if got := DefaultWindows(); !reflect.DeepEqual(got, want) {
 		t.Errorf("DefaultWindows() = %+v, want %+v", got, want)

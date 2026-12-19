@@ -35,6 +35,7 @@ func seeded(t *testing.T, layout Layout, p Point) *Tracker {
 
 func TestUnknownUntilFix(t *testing.T) {
 	t.Parallel()
+
 	tracker := New()
 	tracker.SetLayout(single())
 
@@ -58,6 +59,7 @@ func TestUnknownUntilFix(t *testing.T) {
 
 func TestMotionIntegrates(t *testing.T) {
 	t.Parallel()
+
 	tracker := seeded(t, single(), Point{X: 100, Y: 100})
 	tracker.Motion(0.6, -0.4, t0)
 	tracker.Motion(0.6, -0.4, t0)
@@ -71,6 +73,7 @@ func TestMotionIntegrates(t *testing.T) {
 
 func TestMotionClipsToPreviousOutput(t *testing.T) {
 	t.Parallel()
+
 	tracker := seeded(t, single(), Point{X: width - 1, Y: 10})
 	tracker.Motion(40, 0, t0)
 
@@ -89,6 +92,7 @@ func TestMotionClipsToPreviousOutput(t *testing.T) {
 
 func TestMotionCrossesIntoAdjacentOutput(t *testing.T) {
 	t.Parallel()
+
 	tracker := seeded(t, dual(), Point{X: width - 1, Y: 10})
 	tracker.Motion(3, 0, t0)
 
@@ -100,6 +104,7 @@ func TestMotionCrossesIntoAdjacentOutput(t *testing.T) {
 
 func TestMotionClipsAtGapBetweenOutputs(t *testing.T) {
 	t.Parallel()
+
 	layout := Layout{
 		{Name: "DP-1", X: 0, Y: 0, Width: 100, Height: 100},
 		{Name: "DP-2", X: 200, Y: 0, Width: 100, Height: 100},
@@ -115,6 +120,7 @@ func TestMotionClipsAtGapBetweenOutputs(t *testing.T) {
 
 func TestMotionIgnoresNaN(t *testing.T) {
 	t.Parallel()
+
 	tracker := seeded(t, single(), Point{X: 50, Y: 50})
 	tracker.Motion(math.NaN(), 1, t0)
 
@@ -125,6 +131,7 @@ func TestMotionIgnoresNaN(t *testing.T) {
 
 func TestSpeed(t *testing.T) {
 	t.Parallel()
+
 	tracker := seeded(t, single(), Point{X: 0, Y: 0})
 	if got := tracker.Speed(t0); got != 0 {
 		t.Fatalf("speed without motion = %v", got)
@@ -147,6 +154,7 @@ func TestSpeed(t *testing.T) {
 
 func TestSpeedIsZeroWhenClipped(t *testing.T) {
 	t.Parallel()
+
 	tracker := seeded(t, single(), Point{X: width - 1, Y: 10})
 	for i := range 5 {
 		tracker.Motion(7, 0, t0.Add(time.Duration(i)*time.Millisecond))
@@ -159,6 +167,7 @@ func TestSpeedIsZeroWhenClipped(t *testing.T) {
 
 func TestFixJumpResetsSpeed(t *testing.T) {
 	t.Parallel()
+
 	tracker := seeded(t, single(), Point{X: 0, Y: 0})
 	now := t0.Add(50 * time.Millisecond)
 	tracker.Motion(100, 0, now)
@@ -171,6 +180,7 @@ func TestFixJumpResetsSpeed(t *testing.T) {
 
 func TestFixNearbyKeepsSpeed(t *testing.T) {
 	t.Parallel()
+
 	tracker := seeded(t, single(), Point{X: 0, Y: 0})
 	now := t0.Add(50 * time.Millisecond)
 	tracker.Motion(100, 0, now)
@@ -183,6 +193,7 @@ func TestFixNearbyKeepsSpeed(t *testing.T) {
 
 func TestFixOutsideLayoutKeepsNamedOutput(t *testing.T) {
 	t.Parallel()
+
 	tracker := seeded(t, single(), Point{X: 10, Y: 10})
 	tracker.Fix(Point{X: -500, Y: -500}, "OTHER", t0)
 
@@ -194,6 +205,7 @@ func TestFixOutsideLayoutKeepsNamedOutput(t *testing.T) {
 
 func TestLostAndLayoutChange(t *testing.T) {
 	t.Parallel()
+
 	tracker := seeded(t, dual(), Point{X: width + 10, Y: 10})
 	tracker.Lost()
 
@@ -211,6 +223,7 @@ func TestLostAndLayoutChange(t *testing.T) {
 
 func TestSetLayoutNamesTheOutput(t *testing.T) {
 	t.Parallel()
+
 	tracker := seeded(t, single(), Point{X: 10, Y: 10})
 	tracker.SetLayout(dual())
 
@@ -221,6 +234,7 @@ func TestSetLayoutNamesTheOutput(t *testing.T) {
 
 func TestButtons(t *testing.T) {
 	t.Parallel()
+
 	tracker := New()
 	tracker.Button(0x110, true)
 	tracker.Button(0x112, true)
@@ -239,6 +253,7 @@ func TestButtons(t *testing.T) {
 
 func TestSamplesStayBounded(t *testing.T) {
 	t.Parallel()
+
 	tracker := seeded(t, single(), Point{X: 100, Y: 100})
 
 	now := t0
@@ -254,6 +269,7 @@ func TestSamplesStayBounded(t *testing.T) {
 
 func TestLayoutCopyIsDefensive(t *testing.T) {
 	t.Parallel()
+
 	layout := single()
 	tracker := New()
 	tracker.SetLayout(layout)
