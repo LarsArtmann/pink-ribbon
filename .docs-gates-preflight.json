@@ -1,5 +1,5 @@
 {
-  "recorded": "2026-12-19T22:27:31Z",
+  "recorded": "2026-12-19T22:28:53Z",
   "lines": [
     "| Re-run the GitHub-URL install proof now that master is healed (log the evidence) | TODO | 10min | owner-gated (report 21-42_todo-list-execution-and-verification.md item 8): needs the pushed master; the local install passed end-to-end (0.1.3, installed and removed) |",
     "| T7 single-source the version (specialArgs): delete the bump-both trap and update the trap note | TODO | 1h | (report 21-42_todo-list-execution-and-verification.md item 10): the version lives in two files and diverged once (0.1.0 vs 0.1.2, spotted 2026-12-16) |",
