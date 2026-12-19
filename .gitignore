@@ -83,3 +83,4 @@ htmlcov/
 /.crush
 /result
 /result-*
+/.docs-gates-preflight.json
