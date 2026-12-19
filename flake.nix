@@ -3,9 +3,16 @@
 
   inputs.nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
 
+  # The docs gate (T3): `docs-gates run .` becomes a flake check, so doc rot
+  # fails the same gate the tests fail. The tool is public, so CI can fetch
+  # it; its nixpkgs follows ours, so one go derivation is shared.
+  inputs.docs-gates.url = "github:Artmann-Technologies/docs-gates";
+  inputs.docs-gates.inputs.nixpkgs.follows = "nixpkgs";
+
   outputs = {
     self,
     nixpkgs,
+    docs-gates,
   }: let
     inherit (nixpkgs) lib;
     version = "0.1.3";
@@ -195,6 +202,21 @@
           ''
             alejandra --check "$src"
             touch "$out"
+          '';
+
+        docs-gates =
+          pkgs.runCommand "pink-ribbon-docs-gates"
+          {
+            nativeBuildInputs = [docs-gates.packages.${system}.default];
+            src = lib.cleanSource ./.;
+            passthru.absorb = "checked in a writable tree: the freshness rules read mtimes";
+          }
+          ''
+            set -e
+            export HOME="$TMPDIR"
+            docs-gates run "$src"
+            mkdir -p "$out"
+            echo "docs-gates: PASS" > "$out/verdict"
           '';
       }
     );
