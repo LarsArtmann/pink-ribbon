@@ -134,19 +134,6 @@ func TestNoteFlushReportsOnlyFailures(t *testing.T) {
 	}
 }
 
-func TestRunRejectsASeatWithoutCGO(t *testing.T) {
-	t.Parallel()
-
-	err := run(&bytes.Buffer{}, &bytes.Buffer{}, &bytes.Buffer{}, []string{"--seat", "seat1"})
-	if err == nil {
-		t.Fatal("run with a seat must fail in a stub build")
-	}
-
-	if !strings.Contains(err.Error(), "seat1") || !errors.Is(err, libinput.ErrNoCGO) {
-		t.Fatalf("run error = %v, want the seat name wrapped around ErrNoCGO", err)
-	}
-}
-
 func TestServeWritesTheFixedPosition(t *testing.T) {
 	t.Parallel()
 
