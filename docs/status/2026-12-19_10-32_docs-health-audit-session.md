@@ -43,7 +43,7 @@ dropped against CHANGELOG coverage instead.
    exists since 0.1.1; the four-runs `[watch]` mystery — explained and fixed
    by the MemoryMax raise in 0.1.2; the README-install row — done this
    session), ghost paths `tracker/internal/estimate` → `internal/estimate`.
-6 rows remain open.
+   6 rows remain open.
 7. **README fixes:** `nix profile install` line added (closing its TODO row),
    layout table gained `nix/package.nix` and `tools/` rows.
 8. **SECURITY.md de-falsified:** removed the false "Automated security
