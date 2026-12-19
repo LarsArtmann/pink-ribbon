@@ -6,6 +6,16 @@ why not?
 
 **Created:** 2026-12-16 · docs-health audit (every file read, claims verified against code) · basis: repository state at `f2cc3eb`
 
+## Legend
+
+| Status               | Meaning                                                                       |
+| -------------------- | ----------------------------------------------------------------------------- |
+| FULLY_FUNCTIONAL     | Code present and working (tests pass or it was exercised live)                 |
+| PARTIALLY_FUNCTIONAL | Ships but has known gaps, edge cases, or untested paths                        |
+| BROKEN               | Code exists but fails                                                          |
+| DISABLED             | Code exists and is correct, but execution is externally switched off           |
+| PLANNED              | No code yet; genuinely next on the build path                                  |
+
 | Feature                                                    | Status               | Evidence                                                                                  |
 | ---------------------------------------------------------- | -------------------- | ----------------------------------------------------------------------------------------- |
 | Overlay draws the bow beside the pointer on every screen   | FULLY_FUNCTIONAL     | `pink-ribbon-cursor/shell.qml:175-297`; live on niri 2026-12-15 (AGENTS.md design facts)   |
