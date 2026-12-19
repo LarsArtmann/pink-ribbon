@@ -136,102 +136,102 @@ Brainstorm, not commitment — most items below the first handful are ROADMAP
 fuel and need docs-health HARVEST routing rigor before they become TODO rows.
 Sorted roughly by impact.
 
-1. Wire `docs-gates run .` into `flake.nix` checks or `check.yml` so doc
+1. <!-- fresh:skip: brainstorm menu, routed to the pareto plan and TODO_LIST --> Wire `docs-gates run .` into `flake.nix` checks or `check.yml` so doc
    health is gated like code.
-2. Verify CI is actually green on GitHub (`gh run list`) — FEATURES.md claims
+2. <!-- fresh:skip: brainstorm menu, routed to the pareto plan and TODO_LIST --> Verify CI is actually green on GitHub (`gh run list`) — FEATURES.md claims
    FULLY_FUNCTIONAL on shape alone.
-3. Prove the README install line by running
+3. <!-- fresh:skip: brainstorm menu, routed to the pareto plan and TODO_LIST --> Prove the README install line by running
    `nix profile install github:LarsArtmann/pink-ribbon` once and launching.
-4. Cover the two Close/Flush error paths in `cmd/pink-ribbon-tracker` tests
+4. <!-- fresh:skip: brainstorm menu, routed to the pareto plan and TODO_LIST --> Cover the two Close/Flush error paths in `cmd/pink-ribbon-tracker` tests
    (open TODO, 30 min).
-5. Rotate the release: bump version, move `Unreleased` → 0.1.3, tag it.
-6. Decide the skipped `v0.1.1` tag: tag retroactively or leave the gap
+5. <!-- fresh:skip: brainstorm menu, routed to the pareto plan and TODO_LIST --> Rotate the release: bump version, move `Unreleased` → 0.1.3, tag it.
+6. <!-- fresh:skip: brainstorm menu, routed to the pareto plan and TODO_LIST --> Decide the skipped `v0.1.1` tag: tag retroactively or leave the gap
    documented (it is currently undocumented anywhere).
-7. Support rotated outputs: map the estimate through the output transform
+7. <!-- fresh:skip: brainstorm menu, routed to the pareto plan and TODO_LIST --> Support rotated outputs: map the estimate through the output transform
    (open TODO, 3 h).
-8. Test on a second monitor and on a rotated output (open TODO; blocked on
+8. <!-- fresh:skip: brainstorm menu, routed to the pareto plan and TODO_LIST --> Test on a second monitor and on a rotated output (open TODO; blocked on
    hardware availability).
-9. Read the acceleration profile from the compositor instead of assuming
+9. <!-- fresh:skip: brainstorm menu, routed to the pareto plan and TODO_LIST --> Read the acceleration profile from the compositor instead of assuming
    `flat` (open `[decision]` TODO).
-10. Soften the plush fur outline (open TODO).
-11. Satisfy the curated golangci set (open TODO; re-count first).
-12. Single-source the version: pass the flake's `version` into the module
+10. <!-- fresh:skip: brainstorm menu, routed to the pareto plan and TODO_LIST --> Soften the plush fur outline (open TODO).
+11. <!-- fresh:skip: brainstorm menu, routed to the pareto plan and TODO_LIST --> Satisfy the curated golangci set (open TODO; re-count first).
+12. <!-- fresh:skip: brainstorm menu, routed to the pareto plan and TODO_LIST --> Single-source the version: pass the flake's `version` into the module
     (specialArgs / `_module.args`) or generate it, killing the bump-both trap.
-13. Run `buildflow` over the repo once (dprint + linters over the new docs).
-14. `nix flake check --all-systems` for aarch64-linux, or state the omission
+13. <!-- fresh:skip: brainstorm menu, routed to the pareto plan and TODO_LIST --> Run `buildflow` over the repo once (dprint + linters over the new docs).
+14. <!-- fresh:skip: brainstorm menu, routed to the pareto plan and TODO_LIST --> `nix flake check --all-systems` for aarch64-linux, or state the omission
     in README/FEATURES.
-15. Re-check the govulncheck note (GO-2026-7038) once nixpkgs carries
+15. <!-- fresh:skip: brainstorm menu, routed to the pareto plan and TODO_LIST --> Re-check the govulncheck note (GO-2026-7038) once nixpkgs carries
     go 1.27.5; then delete the deliberate non-fix note in AGENTS.md.
-16. Add `go vet ./...` to the flake check (tests run there; vet does not).
-17. Add govulncheck or vulnix to CI (currently nothing scans in CI; the
+16. <!-- fresh:skip: brainstorm menu, routed to the pareto plan and TODO_LIST --> Add `go vet ./...` to the flake check (tests run there; vet does not).
+17. <!-- fresh:skip: brainstorm menu, routed to the pareto plan and TODO_LIST --> Add govulncheck or vulnix to CI (currently nothing scans in CI; the
     SECURITY.md bullet now honestly says so — consider closing the gap
     instead of just documenting it).
-18. Remove or justify the Dependabot `gomod` entry (the module has zero
+18. <!-- fresh:skip: brainstorm menu, routed to the pareto plan and TODO_LIST --> Remove or justify the Dependabot `gomod` entry (the module has zero
     dependencies; the entry can never open a PR).
-19. Merge the overlapping TODO rows "Support rotated outputs" and "Test on a
+19. <!-- fresh:skip: brainstorm menu, routed to the pareto plan and TODO_LIST --> Merge the overlapping TODO rows "Support rotated outputs" and "Test on a
     second monitor and on a rotated output" or cross-link them.
-20. HARVEST this report's list into TODO_LIST/ROADMAP (the loop this skill
+20. <!-- fresh:skip: brainstorm menu, routed to the pareto plan and TODO_LIST --> HARVEST this report's list into TODO_LIST/ROADMAP (the loop this skill
     mandates; do not let 50 items entomb here).
-21. Document how `docs/preview.png` was produced so it can be regenerated.
-22. Consider an animated demo (flutter GIF/MP4) for the README — a static
+21. <!-- fresh:skip: brainstorm menu, routed to the pareto plan and TODO_LIST --> Document how `docs/preview.png` was produced so it can be regenerated.
+22. <!-- fresh:skip: brainstorm menu, routed to the pareto plan and TODO_LIST --> Consider an animated demo (flutter GIF/MP4) for the README — a static
     preview undersells the animation.
-23. Name the QML magic numbers: `holdUntil = Date.now() + 60` and the 12 ms
+23. <!-- fresh:skip: brainstorm menu, routed to the pareto plan and TODO_LIST --> Name the QML magic numbers: `holdUntil = Date.now() + 60` and the 12 ms
     fix throttle in `shell.qml` deserve constants or comments.
-24. Reconcile the two restart layers: QML's exponential restartTimer
+24. <!-- fresh:skip: brainstorm menu, routed to the pareto plan and TODO_LIST --> Reconcile the two restart layers: QML's exponential restartTimer
     (capped 30 s) and systemd's `Restart = always` + StartLimitBurst — the
     interplay is untested and could fight.
-25. Cover the scanner-error path (`overlay input` → failures channel) in the
+25. <!-- fresh:skip: brainstorm menu, routed to the pareto plan and TODO_LIST --> Cover the scanner-error path (`overlay input` → failures channel) in the
     cmd tests — a third untested error path beyond Close/Flush.
-26. Test the emit-timer reset path (`case <-emit: emit = nil`) directly.
-27. Exercise the `-seat` flag path in a test (only the default seat is used).
-28. Verify size-override behavior: `settings.size != 160` scales the sprite
+26. <!-- fresh:skip: brainstorm menu, routed to the pareto plan and TODO_LIST --> Test the emit-timer reset path (`case <-emit: emit = nil`) directly.
+27. <!-- fresh:skip: brainstorm menu, routed to the pareto plan and TODO_LIST --> Exercise the `-seat` flag path in a test (only the default seat is used).
+28. <!-- fresh:skip: brainstorm menu, routed to the pareto plan and TODO_LIST --> Verify size-override behavior: `settings.size != 160` scales the sprite
     but holeRadius and anchors stay px-based — decide if that is the contract
     and test it.
-29. Cross-link README "Known limits" to the FEATURES rows that carry the
+29. <!-- fresh:skip: brainstorm menu, routed to the pareto plan and TODO_LIST --> Cross-link README "Known limits" to the FEATURES rows that carry the
     same facts (single source per fact).
-30. Re-derive the hole-probe latency numbers (12–36 ms / ~21 ms) on the
+30. <!-- fresh:skip: brainstorm menu, routed to the pareto plan and TODO_LIST --> Re-derive the hole-probe latency numbers (12–36 ms / ~21 ms) on the
     current build to re-stamp AGENTS.md's 2026-12-15 facts.
-31. Document `--emit` (report-rate bound) somewhere user-visible; it is
+31. <!-- fresh:skip: brainstorm menu, routed to the pareto plan and TODO_LIST --> Document `--emit` (report-rate bound) somewhere user-visible; it is
     invisible outside the flag help.
-32. Add the `go vet` line to README's Development block (AGENTS has it,
+32. <!-- fresh:skip: brainstorm menu, routed to the pareto plan and TODO_LIST --> Add the `go vet` line to README's Development block (AGENTS has it,
     README does not).
-33. Give `.docs-gates.json` a home only when a non-default threshold is ever
+33. <!-- fresh:skip: brainstorm menu, routed to the pareto plan and TODO_LIST --> Give `.docs-gates.json` a home only when a non-default threshold is ever
     needed (today the fleet defaults suffice — leave absent).
-34. Consider annotating the four-runs story as a case study in AGENTS.md
+34. <!-- fresh:skip: brainstorm menu, routed to the pareto plan and TODO_LIST --> Consider annotating the four-runs story as a case study in AGENTS.md
     ("a ceiling the unit already touched") — it is the project's best
     debugging story and currently one CHANGELOG bullet.
-35. Add a niri layer-rule snippet test: verify `block-out-from` actually
+35. <!-- fresh:skip: brainstorm menu, routed to the pareto plan and TODO_LIST --> Add a niri layer-rule snippet test: verify `block-out-from` actually
     hides the bow from a screencast (never exercised).
-36. Prove the click-through guarantee with a scripted click probe instead of
+36. <!-- fresh:skip: brainstorm menu, routed to the pareto plan and TODO_LIST --> Prove the click-through guarantee with a scripted click probe instead of
     relying on the warning log path.
-37. Check Quickshell version pin rot: AGENTS.md names 0.3.2 store paths;
+37. <!-- fresh:skip: brainstorm menu, routed to the pareto plan and TODO_LIST --> Check Quickshell version pin rot: AGENTS.md names 0.3.2 store paths;
     re-derive when nixpkgs bumps.
-38. Re-run `lib.getExe` sanity for both packages after the version bump
+38. <!-- fresh:skip: brainstorm menu, routed to the pareto plan and TODO_LIST --> Re-run `lib.getExe` sanity for both packages after the version bump
     (mainProgram present, verified — just re-confirm post-release).
-39. Extend DOMAIN_LANGUAGE.md with "probe arming/entered/exited" latency
+39. <!-- fresh:skip: brainstorm menu, routed to the pareto plan and TODO_LIST --> Extend DOMAIN_LANGUAGE.md with "probe arming/entered/exited" latency
     facts, cross-referenced from AGENTS.md, so the glossary is the one
     vocabulary home.
-40. Add an example `settings` override for `style = "plush"` next to the
+40. <!-- fresh:skip: brainstorm menu, routed to the pareto plan and TODO_LIST --> Add an example `settings` override for `style = "plush"` next to the
     windows example in README.
-41. State the platforms truth: `meta.platforms = linux` but only x86_64-linux
+41. <!-- fresh:skip: brainstorm menu, routed to the pareto plan and TODO_LIST --> State the platforms truth: `meta.platforms = linux` but only x86_64-linux
     is checked; FEATURES should say so (currently lists both systems).
-42. Add a module-unit check row for `Restart`/`RestartSec`/hardening flags —
+42. <!-- fresh:skip: brainstorm menu, routed to the pareto plan and TODO_LIST --> Add a module-unit check row for `Restart`/`RestartSec`/hardening flags —
     the check asserts MemoryMax but not the rest of the hardened config.
-43. Nightly/weekly CI schedule so Dependabot PRs are validated even when
+43. <!-- fresh:skip: brainstorm menu, routed to the pareto plan and TODO_LIST --> Nightly/weekly CI schedule so Dependabot PRs are validated even when
     nothing is pushed.
-44. Add branch protection / required checks note to CONTRIBUTING (policy,
+44. <!-- fresh:skip: brainstorm menu, routed to the pareto plan and TODO_LIST --> Add branch protection / required checks note to CONTRIBUTING (policy,
     one line).
-45. Update `.config/metadata.yaml` importance if the fleet ranks repos (out
+45. <!-- fresh:skip: brainstorm menu, routed to the pareto plan and TODO_LIST --> Update `.config/metadata.yaml` importance if the fleet ranks repos (out
     of this repo's control — flag only).
-46. ROADMAP: refine "absolute pointers as a position source" into a TODO
+46. <!-- fresh:skip: brainstorm menu, routed to the pareto plan and TODO_LIST --> ROADMAP: refine "absolute pointers as a position source" into a TODO
     when tablet support is actually wanted.
-47. ROADMAP: refine "Home Manager module" into a TODO when a second machine
+47. <!-- fresh:skip: brainstorm menu, routed to the pareto plan and TODO_LIST --> ROADMAP: refine "Home Manager module" into a TODO when a second machine
     wants it.
-48. ROADMAP: watch niri upstream for a pointer decoration API; the probe
+48. <!-- fresh:skip: brainstorm menu, routed to the pareto plan and TODO_LIST --> ROADMAP: watch niri upstream for a pointer decoration API; the probe
     design is obsolete the day it lands.
-49. Keep `scratch/` discipline: AGENTS.md already forbids committing it —
+49. <!-- fresh:skip: brainstorm menu, routed to the pareto plan and TODO_LIST --> Keep `scratch/` discipline: AGENTS.md already forbids committing it —
     verify the ignore still holds after the fleet gitignore regeneration.
-50. Re-run this audit after the next code change wave; the scores above are
+50. <!-- fresh:skip: brainstorm menu, routed to the pareto plan and TODO_LIST --> Re-run this audit after the next code change wave; the scores above are
     a point-in-time baseline (first audit, no prior).
 
 ## g) Questions I cannot figure out myself
