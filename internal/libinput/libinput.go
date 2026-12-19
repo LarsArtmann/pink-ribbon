@@ -193,10 +193,10 @@ func (s *Seat) Run(ctx context.Context, fn func(Event)) error {
 			default:
 			}
 		case -1:
-			return errors.New("libinput: poll failed")
+			return fmt.Errorf("libinput: poll failed: %w", cErrno(C.errno))
 		}
-		if err := C.libinput_dispatch(s.li); err != 0 {
-			return fmt.Errorf("libinput: dispatch failed: %w", cError(err))
+		if err := s.dispatch(); err != nil {
+			return err
 		}
 		for {
 			ev := C.libinput_get_event(s.li)
@@ -211,12 +211,13 @@ func (s *Seat) Run(ctx context.Context, fn func(Event)) error {
 	}
 }
 
-// DeviceNames lists the devices libinput attached to the seat. It consumes
-// the device-added events of the first dispatch, so it must run before Run.
-func (s *Seat) DeviceNames() []string {
+// DeviceNames lists the devices libinput attached to the seat, or the error
+// that stopped the listing. It consumes the device-added events of the first
+// dispatch, so it must run before Run.
+func (s *Seat) DeviceNames() ([]string, error) {
 	var names []string
-	if err := C.libinput_dispatch(s.li); err != 0 {
-		return names
+	if err := s.dispatch(); err != nil {
+		return nil, err
 	}
 	for {
 		ev := C.libinput_get_event(s.li)
@@ -228,7 +229,16 @@ func (s *Seat) DeviceNames() []string {
 		}
 		C.libinput_event_destroy(ev)
 	}
-	return names
+	return names, nil
+}
+
+// dispatch drains libinput's internal queue into its event queue.
+func (s *Seat) dispatch() error {
+	if err := C.libinput_dispatch(s.li); err != 0 {
+		return fmt.Errorf("libinput: dispatch failed: %w", cError(err))
+	}
+
+	return nil
 }
 
 func convert(ev *C.struct_libinput_event) (Event, bool) {
@@ -256,8 +266,15 @@ func convert(ev *C.struct_libinput_event) (Event, bool) {
 	return event, true
 }
 
+// cErrno turns a positive errno into the message strerror names for it.
+func cErrno(err C.int) error {
+	return errors.New(C.GoString(C.strerror(err)))
+}
+
+// cError turns a negative errno, as libinput reports one, into the message
+// strerror names for it.
 func cError(err C.int) error {
-	return errors.New(C.GoString(C.strerror(-err)))
+	return cErrno(-err)
 }
 
 // drain empties the wake pipe without blocking, so that a stale wake byte
