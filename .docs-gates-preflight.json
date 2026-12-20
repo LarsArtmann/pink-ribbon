@@ -1,9 +1,15 @@
 {
-  "recorded": "2026-12-20T02:24:59Z",
+  "recorded": "2026-12-20T14:29:55Z",
   "lines": [
-    "| CI: weigh markdown-lint, gitleaks, codespell for the pipeline (they are on-demand buildflow steps today) | TODO | 20min | (report 21-42_todo-list-execution-and-verification.md item 38): all three run on demand only; the weekly cron would catch rot |",
-    "| DOMAIN_LANGUAGE.md: add \"temporary transform\" (the IPC rotation used for verification) and \"verification by two instruments\" if it generalizes | TODO | 15min | (report 21-42_todo-list-execution-and-verification.md item 44): the rotated-output verification used a temporary transform and two instruments, worth a glossary entry |",
-    "| Weigh a `pink-ribbon-doctor` subcommand: NIRI_SOCKET presence, seat name, outputs parseable, for better first-run diagnostics | TODO | 1h | (report 21-42_todo-list-execution-and-verification.md item 46): a silent tracker needs a diagnosis mode; the subcommand would name what is missing |",
-    "| Review whether `SetLayout` should keep the fix's named output when the output disappears (currently keeps the name; verify that is the documented behavior) | TODO | 30min | (report 21-42_todo-list-execution-and-verification.md item 49): estimate.SetLayout keeps the last name today; the behavior is asserted but the decision is not recorded |"
+    "| Unify the three stderr journal formats: `pink-ribbon-tracker:` fatals, `pink-ribbon:` notes, the bare logger for overlay lines | TODO | 30min | (report 2026-12-20_15-20_dedup-error-management-session.md item 25): three formats share one stderr stream today |",
+    "| Add the oversized overlay line test: a line over `scanLimit` (1 MiB) ends in `ErrTooLong` on the failures channel | TODO | 20min | (report 2026-12-20_15-20_dedup-error-management-session.md item 27): that error path has no test |",
+    "| Re-measure cmd test coverage after the error-path additions | TODO | 15min | (report 2026-12-20_15-20_dedup-error-management-session.md item 28): was 65.3% before the fail-once and exit-flush paths |",
+    "| Pin the two accepted art-dupl clone groups as an enforced baseline: a third actionable group turns the gate red | TODO | 1h | (report 2026-12-20_15-20_dedup-error-management-session.md item 30): the stub-mirror and sentinel-return groups are prose-accepted today |",
+    "| Drop `--type-aware` from future art-dupl runs: `--suggest-generics` erases types and supersedes it | TODO | 5min | (report 2026-12-20_15-20_dedup-error-management-session.md item 31): the tool's own precedence note says so |",
+    "| Pin or delete the unreachable `App.Sync` marshal-failure branch (wire.Pos is struct-of-primitives) | TODO | 15min | (report 2026-12-20_15-20_dedup-error-management-session.md item 37): it logs and drops a report today |",
+    "| Verify `.docs-gates-preflight.json` stays untracked (it was committed before the gitignore landed; untracked with `git rm --cached`) | TODO | 5min | (report 2026-12-20_15-20_dedup-error-management-session.md item 44): local editor state, never shared |",
+    "Adaptive emit pacing: the fixed 4 ms emit floor is fine today; revisit only with a measured problem.",
+    "libinput gesture and scroll events are converted to nothing today; react only if the bow should.",
+    "Direct layer-shell rendering without Quickshell would be a large rewrite; take it only if Quickshell becomes a liability."
   ]
 }
