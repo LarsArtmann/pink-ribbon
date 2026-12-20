@@ -10,16 +10,16 @@ One session, two directives: "deduplicate all" (over the user's `art-dupl -t 1` 
 
 ### What the session changed (code)
 
-| Change | Where | Why |
-| --- | --- | --- |
-| Merged `noteClose`/`noteFlush` into one `note(what, err, stderr)` | `cmd/pink-ribbon-tracker/main.go:338` | Clone group 3: two identical note-writing bodies differing only in the message |
-| `overlayOut` gained `note` callback + `fail()` (note-once) + `flush()` | `cmd/pink-ribbon-tracker/main.go:203-246` | The flush failure was silently swallowed (cancel only); the old `noteFlush` was dead code with a test but no caller |
-| serve takes `noteOutput func(err error)`; defers `out.flush()` | `cmd/pink-ribbon-tracker/main.go:230` | Last buffered position lines reach the overlay before an exit; one diagnostic, never a flood |
-| Poll error keeps its errno | `internal/libinput/libinput.go:196` | `errors.New("libinput: poll failed")` lost the cause; cgo refuses bare `C.errno`, so `pink_wait` gained `int *out_errno` (mirrors `pink_open`'s `int *err`) |
-| `DeviceNames` returns `([]string, error)`; `s.dispatch()` extracted | `internal/libinput/libinput.go:216` | A failed dispatch hid behind an empty device list; the identical error-wrap was duplicated in `Run` and `DeviceNames` |
-| `App.Devices` journals the failure | `internal/app/app.go:86` | The device log is the "diagnose a silent tracker" hook; an error there belongs in the journal, not as an unexplained empty list |
-| Stub mirrors the new signature | `internal/libinput/libinput_stub.go:68` | Stub must mirror the cgo API (documented deliberate non-fix) |
-| Tests | `cmd/pink-ribbon-tracker/main_test.go`, `internal/libinput/libinput_test.go` | Merged note tests, new `TestOverlayOutNotesOnceAndCancels`, failing-output test now asserts exactly one note with the cause |
+| Change                                                                 | Where                                                                        | Why                                                                                                                                                         |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Merged `noteClose`/`noteFlush` into one `note(what, err, stderr)`      | `cmd/pink-ribbon-tracker/main.go:338`                                        | Clone group 3: two identical note-writing bodies differing only in the message                                                                              |
+| `overlayOut` gained `note` callback + `fail()` (note-once) + `flush()` | `cmd/pink-ribbon-tracker/main.go:203-246`                                    | The flush failure was silently swallowed (cancel only); the old `noteFlush` was dead code with a test but no caller                                         |
+| serve takes `noteOutput func(err error)`; defers `out.flush()`         | `cmd/pink-ribbon-tracker/main.go:230`                                        | Last buffered position lines reach the overlay before an exit; one diagnostic, never a flood                                                                |
+| Poll error keeps its errno                                             | `internal/libinput/libinput.go:196`                                          | `errors.New("libinput: poll failed")` lost the cause; cgo refuses bare `C.errno`, so `pink_wait` gained `int *out_errno` (mirrors `pink_open`'s `int *err`) |
+| `DeviceNames` returns `([]string, error)`; `s.dispatch()` extracted    | `internal/libinput/libinput.go:216`                                          | A failed dispatch hid behind an empty device list; the identical error-wrap was duplicated in `Run` and `DeviceNames`                                       |
+| `App.Devices` journals the failure                                     | `internal/app/app.go:86`                                                     | The device log is the "diagnose a silent tracker" hook; an error there belongs in the journal, not as an unexplained empty list                             |
+| Stub mirrors the new signature                                         | `internal/libinput/libinput_stub.go:68`                                      | Stub must mirror the cgo API (documented deliberate non-fix)                                                                                                |
+| Tests                                                                  | `cmd/pink-ribbon-tracker/main_test.go`, `internal/libinput/libinput_test.go` | Merged note tests, new `TestOverlayOutNotesOnceAndCancels`, failing-output test now asserts exactly one note with the cause                                 |
 
 ### What the session changed (docs and gates)
 
@@ -57,11 +57,11 @@ All 17 items harvested into TODO_LIST.md remain unworked (they were routed, not 
 
 ## d) TOTALLY FUCKED UP
 
-Nothing in the tree is broken — both gates are green and the diff is small. What *was* fucked up this session, honestly:
+Nothing in the tree is broken — both gates are green and the diff is small. What _was_ fucked up this session, honestly:
 
 1. **My own log truncation cost two wasted harvest cycles.** The first `docs-gates` failure output was read through `head`-limited windows; I concluded "two unharvested items", landed 2 rows, re-ran the gate, and discovered 15 more (items 8–37, then 38/44/46/49). The full list was on screen the first time. The lesson is the global one: never verdict from a truncated window.
 2. **Concurrent gate runs starved each other.** `buildflow --build-mode dev` and `nix flake check -L` ran in parallel; buildflow's nix-build step was killed after 3s of no output (CPU starvation) and the whole run exited red. The re-run alone passed in 37s. Heavy nix work must be sequential here.
-3. **The release-ready claim went silently stale.** The 21:42 report and the TODO row both state the tree is release-ready for v0.1.3; this session then added unreleased changes to master without updating either. No gate catches a stale *claim* about release readiness — that class only fails when a human reads it.
+3. **The release-ready claim went silently stale.** The 21:42 report and the TODO row both state the tree is release-ready for v0.1.3; this session then added unreleased changes to master without updating either. No gate catches a stale _claim_ about release readiness — that class only fails when a human reads it.
 
 ## e) WHAT WE SHOULD IMPROVE
 
@@ -130,6 +130,6 @@ Nothing in the tree is broken — both gates are green and the diff is small. Wh
 
 1. **Release boundary**: does the dedup + error-management work fold into the pending v0.1.3 tag (write the CHANGELOG section, re-stamp the release-ready claim, then push and tag), or does it become its own 0.1.4? This decides rows 1-3 and I have no basis to choose.
 2. **Acceptance gate**: should the two accepted art-dupl groups be pinned as an enforced baseline (CI/gate red when a third group appears), or is prose acceptance in AGENTS.md enough for a repo this size?
-3. **Daemon behavior**: the auto-commit daemon skipped a *staged* AGENTS.md and swept it only after `git reset` — is skipping staged files intended, or is this the known blocker class again (the global AGENTS.md documents a staged-entry suspect from 2026-12-13)? I observed it once; confirming intent needs either the daemon's source or your answer.
+3. **Daemon behavior**: the auto-commit daemon skipped a _staged_ AGENTS.md and swept it only after `git reset` — is skipping staged files intended, or is this the known blocker class again (the global AGENTS.md documents a staged-entry suspect from 2026-12-13)? I observed it once; confirming intent needs either the daemon's source or your answer.
 
-*Waiting for instructions.*
+_Waiting for instructions._
