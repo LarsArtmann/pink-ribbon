@@ -127,6 +127,12 @@ On a host without the dev shell, the Go tests need
   silently once (the module's default package sat at 0.1.0 while the flake
   moved to 0.1.2, spotted 2026-12-16): bump both. Both sit at 0.1.3 since
   2026-12-19.
+- Release ritual (owner ruling 2026-12-20): cut FULL GitHub releases, never
+  `--prerelease` (the go-release skill's v0.x default is overruled here), and
+  paste the tagged changelog section VERBATIM as the release notes — no
+  hand-cropped "curated" summary. Before pushing the tag, grep the tagged
+  tree (`git show v<ver>:CHANGELOG.md`) for the folded bullets, not just the
+  section header.
 - Deliberate non-fixes, so a later session does not "repair" them:
   art-dupl calls the stub's `Event`/`EventType` duplicates of the cgo file's
   (they must mirror it); go-auto-upgrade wants `samber/lo` for one for-range
