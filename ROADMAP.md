@@ -49,3 +49,12 @@ milliseconds (README "Known limits").
 `STACK.md`: the Nix-generated SVG stands until an artist wants a real tool
 chain. A bridge would need to import external frames and keep the
 meta.json sprite contract (`flake.nix:137-161`) honest.
+
+## Ideas parked from the 2026-12-20 session
+
+- Adaptive emit pacing: the fixed 4 ms emit floor is fine today; revisit
+  only with a measured problem.
+- libinput gesture and scroll events are converted to nothing today; react
+  only if the bow should.
+- Direct layer-shell rendering without Quickshell would be a large rewrite;
+  take it only if Quickshell becomes a liability.
