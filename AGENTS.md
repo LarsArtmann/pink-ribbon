@@ -113,6 +113,10 @@ On a host without the dev shell, the Go tests need
   answers `ErrNoCGO`. Plain `go build`, `go vet`, BuildFlow and CI compile the
   stub and need no headers, which is also why their race tests run anywhere.
   The flake always builds and tests the cgo path.
+- cgo refuses a bare `C.errno` with "cannot refer to errno directly": pass an
+  out-param through the C preamble instead, the way `pink_open` takes
+  `int *err` and `pink_wait` takes `int *out_errno` (the poll error message
+  comes from that field).
 - `encoding/json/v2` needs `go 1.27` in `go.mod`; the compiler refuses
   it under an older directive with "requires go1.27 or later".
 - `.buildflow.yml` skips `pytest-test` (no Python here). Run `buildflow`
