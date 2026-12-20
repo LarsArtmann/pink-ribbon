@@ -39,9 +39,6 @@
   planting unharvested reports and green again after cleanup.
 - The v0.1.1 tag is missing from the remote: 0.1.1 exists only as the
   changelog entry and its commits. Left unbackfilled; see TODO_LIST.md.
-
-## Unreleased
-
 - The documentation was audited against the code (docs-gates plus a read of
   every file): `FEATURES.md`, `ROADMAP.md` and `docs/DOMAIN_LANGUAGE.md` were
   added, the README gained an installation section and the `nix/` and `tools/`
@@ -49,6 +46,10 @@
   the four-runs mystery the MemoryMax raise explained) left the TODO list.
 - The NixOS module's default package carries the flake's version again
   (0.1.2 instead of 0.1.0).
+
+## Unreleased
+
+- Nothing yet.
 
 ## 0.1.2 (2026-12-16)
 
