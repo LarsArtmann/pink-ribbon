@@ -31,16 +31,16 @@ was rebuked for poking an unrelated skill (website-launch) while waiting on CI.
 
 ## a) FULLY DONE
 
-| Item | Evidence |
-| --- | --- |
-| v0.1.3 tagged and pushed | annotated tag on `0e5398a`, `git push` + `git push v0.1.3` succeeded |
-| GitHub release v0.1.3, full, latest, full notes | `gh release view`: `isPrerelease:false`; notes are the whole 0.1.3 section |
-| CHANGELOG `Unreleased` folded into 0.1.3, empty placeholder left | commit `0e5398a`, diff 4+/3- |
-| Pre-release gate green | `nix flake check -L`: "all checks passed!", tracker built at 0.1.3 |
-| CI green on release commit | both runs `conclusion: success`, flake-check job success |
-| Version consistency | flake.nix:18 and module.nix:10 both 0.1.3; store paths named `-0.1.3` |
-| Tag-tree content verified | grep of `git show v0.1.3:CHANGELOG.md` finds both folded bullets |
-| Release-ritual lesson recorded | AGENTS.md Traps: full release, verbatim notes, grep the tagged tree |
+| Item                                                             | Evidence                                                                   |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| v0.1.3 tagged and pushed                                         | annotated tag on `0e5398a`, `git push` + `git push v0.1.3` succeeded       |
+| GitHub release v0.1.3, full, latest, full notes                  | `gh release view`: `isPrerelease:false`; notes are the whole 0.1.3 section |
+| CHANGELOG `Unreleased` folded into 0.1.3, empty placeholder left | commit `0e5398a`, diff 4+/3-                                               |
+| Pre-release gate green                                           | `nix flake check -L`: "all checks passed!", tracker built at 0.1.3         |
+| CI green on release commit                                       | both runs `conclusion: success`, flake-check job success                   |
+| Version consistency                                              | flake.nix:18 and module.nix:10 both 0.1.3; store paths named `-0.1.3`      |
+| Tag-tree content verified                                        | grep of `git show v0.1.3:CHANGELOG.md` finds both folded bullets           |
+| Release-ritual lesson recorded                                   | AGENTS.md Traps: full release, verbatim notes, grep the tagged tree        |
 
 ## b) PARTIALLY DONE
 
@@ -193,5 +193,5 @@ Legend: [S] noticed in this session · [D] from repo docs in context.
 
 ---
 
-*Awaiting instructions. HARVEST of (f) into TODO_LIST.md/ROADMAP.md is the
-suggested next step, per the status-report skill.*
+_Awaiting instructions. HARVEST of (f) into TODO_LIST.md/ROADMAP.md is the
+suggested next step, per the status-report skill._
